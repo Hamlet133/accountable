@@ -1,6 +1,7 @@
 /* Mockup E. One large graphic, one large sentence, and space. Nothing sits in a box. */
 .dashboard { padding: 0 0 0 clamp(0px, 8.75vw - 112px, 28px); }
 .summary { margin-left: clamp(0px, 8.75vw - 112px, 28px); }
+.pagehead.tall:has(> .summary) { margin-bottom: 14px; }
 .pagehead .summary h1 { font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1.1; letter-spacing: -0.01em; }
 .top { display: grid; grid-template-columns: clamp(552px, 40vw, 640px) minmax(0, 1fr); gap: clamp(36px, 15vw - 156px, 72px); margin-top: 6px; }
 /* The list comes first for the keyboard and for screen readers. The graph stands to its left. */
@@ -21,7 +22,9 @@
 .sun .none .inside { fill: var(--ink); }
 .sun .scale { paint-order: stroke; stroke: var(--page); stroke-width: 8px; fill: var(--ink-2); }
 .ray { outline: none; }
-.ray:hover .dot, .ray:focus-visible .dot { stroke: var(--cerulean); stroke-width: 3.5; }
+.sun .thick { stroke: var(--ink); stroke-width: 3.5; visibility: hidden; pointer-events: none; }
+.ray:hover + .thick, .ray:focus-visible + .thick { visibility: visible; }
+.ray:focus-visible .dot, .ray.none:hover .dot { stroke: var(--cerulean); stroke-width: 3; }
 .burst figcaption { font-size: 14px; color: var(--ink-2); text-align: center; margin-top: 12px; }
 
 .first { padding-top: 18px; }
@@ -44,16 +47,17 @@
 .item .what > strong { grid-column: 2; grid-row: 1; font-weight: 600; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .item > .n.v { grid-column: 3; grid-row: 1; }
 .item > .end { grid-column: 4; grid-row: 1; }
-/* Beside the sunburst there's less room, so the calendar sits under the amount. */
+/* Beside the sunburst there's less room, so the calendar sits under the amount, and the lines beside it run up to it. */
 .nowlist .item { grid-template-columns: 28px minmax(0, 1fr) auto; }
-.nowlist .item .what > .meta { grid-column: 2; grid-row: 2; }
+.nowlist .item .what > .meta { grid-row: 2; padding-right: 42px; }
 .nowlist .item > .end { grid-column: 3; grid-row: 2 / span 2; justify-self: end; margin-top: 0; }
-.nowlist .item .what > .why { grid-column: 2; grid-row: 3; }
+.nowlist .item .what > .why { grid-row: 3; padding-right: 42px; }
+.nowlist .item .tick { margin-top: 0; }
 .item .meta { font-size: 14px; color: var(--ink-2); }
 .item .why { font-size: 14px; margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .item .n.v { font-size: 15px; padding-top: 2px; }
 .item .iconbtn { width: 28px; height: 28px; margin-top: -1px; }
-.item .tick { margin-top: 1px; justify-self: center; }
+.item .tick { margin-top: 1px; }
 .item .dateform, .item .stepform, .item .whatsnext { margin: 8px 0 4px; }
 .item .whatsnext .stepform { margin-top: 0; }
 .tick.num { width: 28px; height: 28px; color: var(--ink); }

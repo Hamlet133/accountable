@@ -1,4 +1,5 @@
 /** F2: the next steps as lines from one center. The list holds everything it shows, so nobody needs it to work. */
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import type { NextItem } from '../api/types'
 import { useTip } from '../components/Tip'
@@ -27,19 +28,22 @@ export function Sunburst({ items, total, largest }: { items: NextItem[]; total: 
         <text className="scale" y={5 - week(2)} textAnchor="middle">2 weeks</text>
         {drawn.map(({ item, x, y, radius, line, touches, number }) => {
           const title = item.days === null ? null : item.title
+          const edge = 1 - radius / Math.hypot(x, y)
           return (
-            <Link
-              key={`${item.activity_id}-${item.deal_id}`}
-              to={pageOf(item)}
-              className={`ray ${kind(item)}`}
-              aria-label={[title, about(item), when(item), item.number && `Number ${item.number} in the list`].filter(Boolean).join('. ')}
-              {...on(<>{title && <b>{title}</b>}{about(item)}<br />{when(item)}</>)}
-            >
-              <circle className="reach" cx={x} cy={y} r={Math.max(radius, 13)} />
-              {touches && <circle className="apart" cx={x} cy={y} r={radius + 1.5} />}
-              <circle className="dot" cx={x} cy={y} r={line ? radius : radius - 1} />
-              {number && <text className={number.inside ? 'inside' : 'beside'} x={number.x} y={number.y + 4.6} textAnchor="middle" aria-hidden="true">{item.number}</text>}
-            </Link>
+            <Fragment key={`${item.activity_id}-${item.deal_id}`}>
+              <Link
+                to={pageOf(item)}
+                className={`ray ${kind(item)}`}
+                aria-label={[title, about(item), when(item), item.number && `Number ${item.number} in the list`].filter(Boolean).join('. ')}
+                {...on(<>{title && <b>{title}</b>}{about(item)}<br />{when(item)}</>)}
+              >
+                <circle className="reach" cx={x} cy={y} r={Math.max(radius, 13)} />
+                {touches && <circle className="apart" cx={x} cy={y} r={radius + 1.5} />}
+                <circle className="dot" cx={x} cy={y} r={line ? radius : radius - 1} />
+                {number && <text className={number.inside ? 'inside' : 'beside'} x={number.x} y={number.y + 4.6} textAnchor="middle" aria-hidden="true">{item.number}</text>}
+              </Link>
+              {line && <path className="thick" d={`M0 0L${x * edge} ${y * edge}`} />}
+            </Fragment>
           )
         })}
       </svg>

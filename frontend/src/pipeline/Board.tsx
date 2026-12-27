@@ -133,7 +133,7 @@ const Card = memo(function Card({ deal, index, pick }: { deal: DealRow; index: n
           <span className="org">{deal.organization.name}</span>
           <span className="row">
             <span className="n">{deal.value === null ? <span className="novalue">No value yet</span> : money(deal.value)}</span>
-            {deal.close_date && <span className="n">{shortDate(deal.close_date)}</span>}
+            {deal.close_date && <span className="n quiet">{shortDate(deal.close_date)}</span>}
           </span>
           {deal.late && <Late>{deal.late}</Late>}
           {deal.no_next_step && <NoNextStep />}
