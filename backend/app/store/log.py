@@ -8,7 +8,7 @@ from sqlalchemy import Connection, insert, select
 
 from app.db import now
 from app.rules import stages
-from app.rules.moves import YOU, Change, Entry, contacts_involved
+from app.rules.moves import YOU, Change, Entry
 from app.rules.words import short_date
 from app.tables import contacts, deals, stage_entries
 
@@ -37,20 +37,10 @@ def entry(row) -> Entry:
     return Entry(row.from_stage, row.to_stage, tuple(_unpacked(change) for change in row.changes))
 
 
-def held_by_wins(conn: Connection, except_deal: int | None) -> set[int]:
-    """Contacts who are customers through a deal that's won now, apart from the given one (W4)."""
-    won = conn.execute(select(deals.c.id, deals.c.main_contact_id).where(deals.c.stage == stages.WON, deals.c.id != (except_deal or 0))).all()
-    logs: dict[int, list[Entry]] = {deal.id: [] for deal in won}
-    query = (
-        select(stage_entries)
-        .join(deals, deals.c.id == stage_entries.c.deal_id)
-        .where(deals.c.stage == stages.WON, stage_entries.c.to_stage == stages.WON)
-        .order_by(stage_entries.c.id)
-    )
-    for row in conn.execute(query):
-        if row.deal_id in logs:
-            logs[row.deal_id].append(entry(row))
-    return set().union(*(contacts_involved(deal.main_contact_id, logs[deal.id]) for deal in won))
+def held_by_wins(conn: Connection, except_deal: int | None = None) -> set[int]:
+    """Contacts who are customers through a deal that's won now, apart from the given one (W4, G12)."""
+    query = select(deals.c.main_contact_id).where(deals.c.stage == stages.WON, deals.c.id != (except_deal or 0))
+    return set(conn.execute(query).scalars()) - {None}
 
 
 def title(row) -> str:
@@ -81,8 +71,8 @@ def history(conn: Connection, deal_id: int, today: date) -> list[dict]:
     return answer
 
 
-def forget_wins(conn: Connection, contact_ids: Iterable[int]) -> None:
+def forget_wins(conn: Connection, contact_ids: Iterable[int | None]) -> None:
     """G12: when the deal that made them a customer is gone, they simply are one."""
-    left = set(contact_ids) - held_by_wins(conn, None)
+    left = set(contact_ids) - held_by_wins(conn) - {None}
     if left:
         conn.execute(contacts.update().where(contacts.c.id.in_(left)).values(status_before_win=None))

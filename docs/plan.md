@@ -11,25 +11,9 @@ All nine phases are built. Where the build turned out differently, this plan has
 1. **Move the project out of OneDrive.** Done before the build. The course's setup guide says to keep it out of synced folders: the build adds thousands of small files (`node_modules/`, `.venv/`), and syncing can lock them while they're being written.
 2. **Records don't survive a change to the tables yet.** U1 to U5 are undecided, so during the build a changed table means starting the database again. Use only sample data until that's settled.
 
-### Cases the spec doesn't settle
+### Cases the spec didn't settle
 
-The build does the following unless the product owner says otherwise.
-
-| Code | Case | What the build does |
-|---|---|---|
-| G1 | A deal goes straight from Won to Lost, or back | What the first move changed is put back first, then the new move applies. So a contact who became a customer only through this deal stops being one. |
-| G2 | Undo after winning or losing | It puts back everything the move changed: also a probability set by hand, and the card's place. A contact status changed by hand since then stays (W4). Moving the deal back by hand later gives the stage's usual probability (D6). Moves between open stages have no Undo, because dragging the card back does the same. |
-| G3 | A deal added straight into Won or Lost moves to an open stage | It never had an open close date, so the date becomes empty. |
-| G4 | Two won deals share a contact, and both are moved back | The contact gets the status they had before the first win. The first move back leaves them a customer, because the other deal is still won (W4). |
-| G5 | The stage is changed in a deal's form | It's the same move, with the same message, Undo and offers. A close date typed in the same form is kept. |
-| G6 | A follow-up on a won deal that's larger than every open deal | Its dot gets the largest size, not a bigger one (F2). |
-| G7 | Sample records that stay because the salesperson's own records need them (S5) | They stop counting as sample, so the line offering to clear sample data goes away. |
-| G8 | The help button on screens with no history (H3) | It reads "Help" there, and "History and help" on a deal's page, so it never promises something that isn't there. |
-| G9 | Expected revenue of the columns and of the whole board | Each is rounded once, half a dollar up, from exact figures. The columns can differ from the total by a dollar or two. |
-| G10 | A won deal in the funnel, when it skipped stages or was added straight into Won | It counts at every stage. F5 counts a deal at its furthest open stage, and these may never have had one, so Won could otherwise be larger than the stages before it. |
-| G11 | The close date of a won or lost deal is emptied | It can't be. The form says a closed deal needs one, because the monthly charts count by it. A deal added straight into Won or Lost without one gets today. |
-| G12 | A won deal's main contact is changed, or the deal is deleted | No contact's status changes. Only winning makes a customer, and only undoing that win, or moving the deal back, takes it away. |
-| G13 | A deal's main contact is from another organization | Allowed, because people change jobs (D2). The form lists the organization's own contacts first. |
+The plan first settled thirteen cases by itself, G1 to G13. The product owner agreed to them on December 27, 2026, with a change to G12, so they're now rules in `docs/spec.md`, under Special cases.
 
 ## 1. Files that change
 
@@ -71,7 +55,7 @@ If a port is taken, `npm run dev` says which one and stops, rather than moving t
 | `running.py` | Holds a lock file beside the database while the app runs (`filelock`). `npm run seed` and a second copy of the app check it. The system lets go of it if the app crashes. |
 | `rules/stages.py` | Stages, usual probabilities, open, late (D6, D7) |
 | `rules/next_steps.py` | Groups, order, reasons, days until due, the first item, the three beside it, and the 24 for the sunburst (N1 to N8, F2, F8) |
-| `rules/moves.py` | What a move changes and what moving back restores (W1 to W6, G1 to G5) |
+| `rules/moves.py` | What a move changes and what moving back restores, and who is the customer when a won deal's contact is corrected (W1 to W6, G1 to G5, G11, G12) |
 | `rules/figures.py` | Totals, expected revenue, funnel, months (F3, F5, T8) |
 | `rules/checks.py`, `words.py` | What a record may hold (D3, D4, W1, A1), and putting counts and lists into words |
 | `refused.py` | A refusal, with the words the screen shows |
@@ -142,7 +126,7 @@ Dates are kept as dates, money as whole dollars and probability as whole percent
 | Table | Columns | Notes |
 |---|---|---|
 | `organizations` | name, website, industry, notes | |
-| `contacts` | name, email, phone, job_title, organization_id, status, status_before_win | `status_before_win` is set when a win makes them a customer, and emptied when the status is changed by hand. That's all W4 and G4 need. |
+| `contacts` | name, email, phone, job_title, organization_id, status, status_before_win | `status_before_win` is set when a win makes them a customer, and emptied when the status is changed by hand. With the won deals' main contacts, that's all W4, G4 and G12 need: the log isn't asked who the customer is. |
 | `deals` | name, organization_id, main_contact_id, stage, value, probability, close_date, position | `position` is the place in the column. A move numbers the column again. |
 | `activities` | type, contact_id or deal_id, description, happened_on, follow_up, due_on, done_on, created_at | Exactly one of contact and deal, and at least one of description and follow_up (A3) |
 | `stage_entries` | deal_id, at, on_date, from_stage, to_stage, changes | `at` is the exact time, in UTC, and only sets the order. `on_date` is the salesperson's date. `changes` lists what else changed: which record, field, before, after, and who did it. Naming the record matters: the deal may have another main contact by the time it's moved back. No route edits or deletes an entry. |
@@ -290,7 +274,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 |---|---|
 | `test_stages.py` | Usual probabilities, one set by hand is kept until the stage changes, Won and Lost fixed, late from the day after the close date, never late without one (D3, D6, D7) |
 | `test_next_steps.py` | The four groups and their order, ties by value, contact-only follow-ups last, reasons with a late deal, 7 days against later, the first item, the three beside it, no item twice, and the 24 for the sunburst (N1 to N8, F2, F8) |
-| `test_moves.py` | Every pair of stages; close date and contact put back; a status changed by hand stays; two won deals with one contact; Undo; straight into Won or Lost; the main contact changed or deleted between the win and the move back (W1 to W6, G1 to G5, G11, G12) |
+| `test_moves.py` | Every pair of stages; close date and contact put back; a status changed by hand stays; two won deals with one contact; Undo; straight into Won or Lost; the main contact corrected, emptied or deleted between the win and the move back (W1 to W6, G1 to G5, G11, G12) |
 | `test_figures.py` | Expected revenue and its rounding, the funnel for skipped, lost and mistakenly won deals, twelve months with empty ones (F3, F5, T8, G9, G10) |
 | `test_records.py` | Adding, editing and deleting each kind; what each deletion does and says; no leftovers (T4, T7) |
 | `test_timeline.py` | Order, what appears on each page, and no way to edit a stage entry (A1 to A4, R1 to R4, H3) |
@@ -337,6 +321,8 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | A1 to A4 | 3, 6 | `test_records.py`, `test_timeline.py`, `pages.spec.ts` |
 | N1 to N8 | 2, 4 | `test_next_steps.py`, `next-steps.spec.ts` |
 | W1 to W6 | 2, 7 | `test_moves.py`, `winning.spec.ts` |
+| G1 to G5, G11, G12 | 2, 3, 7 | `test_moves.py`, `test_records.py`, `winning.spec.ts` |
+| G6 to G10, G13 | 2 to 8 | `sunburst.test.ts`, `test_sample.py`, `help.spec.ts`, `test_figures.py`, `test_timeline.py`, `records.spec.ts` |
 | F1, F2, F8 | 2, 4 | `test_next_steps.py`, `sunburst.test.ts`, `next-steps.spec.ts` |
 | F3, F5, F6 | 2, 4 | `test_figures.py`, `figures.spec.ts` |
 | F4, T8 | 8 | `test_figures.py`, `figures.spec.ts` |

@@ -29,12 +29,9 @@ class World:
         self.logs[name] = [Entry(None, stage)]
         return self
 
-    def _given(self, name):
-        involved = moves.contacts_involved(self.deals[name].contact_id, self.logs[name])
-        held = set()
-        for other, deal in self.deals.items():
-            if other != name and deal.stage == "Won":
-                held |= moves.contacts_involved(deal.contact_id, self.logs[other])
+    def _given(self, name, new_contact=None):
+        involved = {self.deals[name].contact_id, new_contact}
+        held = {deal.contact_id for other, deal in self.deals.items() if other != name and deal.stage == "Won"}
         return {id: replace(c, held_by_another_win=id in held) for id, c in self.contacts.items() if id in involved}
 
     def _apply(self, name, outcome, from_stage):
@@ -50,8 +47,9 @@ class World:
         return self._apply(name, moves.decide(self.deals[name], stage, today, [], self._given(name), **typed), None)
 
     def move(self, name, stage, today=TODAY, **typed):
-        deal = self.deals[name]
-        return self._apply(name, moves.decide(deal, stage, today, self.logs[name], self._given(name), **typed), deal.stage)
+        deal, contact = self.deals[name], typed.get("contact_id")
+        self._apply(name, moves.decide(deal, stage, today, self.logs[name], self._given(name, contact), **typed), deal.stage)
+        return self.change(name, contact_id=typed.get("contact_id", deal.contact_id))
 
     def undo(self, name, today=TODAY):
         deal = self.deals[name]
@@ -61,6 +59,14 @@ class World:
         self.contacts[contact] = replace(self.contacts[contact], status=status, status_before_win=None)
         return self
 
+    def correct(self, name, contact_id):
+        """The main contact changed in the deal's form, with the stage as it was."""
+        deal = self.deals[name]
+        changed, self.said = moves.correct_contact(deal, contact_id, self._given(name, contact_id))
+        for contact in changed:
+            self.contacts[contact.id] = replace(contact, held_by_another_win=False)
+        return self.change(name, contact_id=contact_id)
+
     def change(self, name, **fields):
         self.deals[name] = replace(self.deals[name], **fields)
         return self
@@ -68,6 +74,10 @@ class World:
     @property
     def dana(self):
         return self.contacts[1].status
+
+    @property
+    def nina(self):
+        return self.contacts[2].status
 
 
 # Every pair of stages
@@ -167,15 +177,68 @@ def test_two_won_deals_with_one_contact_moved_back_the_other_way_round():
     assert world.move("A", "Proposal").dana == "Lead"
 
 
-def test_the_main_contact_changed_after_the_win():
-    world = World().deal("A").move("A", "Won").change("A", contact_id=2)
-    assert (world.dana, world.contacts[2].status) == ("Customer", "Qualified")  # G12
-    world.move("A", "Proposal")
-    assert (world.dana, world.contacts[2].status) == ("Lead", "Qualified")
+# The main contact corrected on a won deal (G12)
+
+
+def test_correcting_the_contact_moves_the_customer_status():
+    world = World().deal("A").move("A", "Won").correct("A", 2)
+    assert (world.dana, world.nina) == ("Lead", "Customer")
+    assert world.said == "Dana is a lead again. Nina is now a customer."
+    assert world.move("A", "Proposal").nina == "Qualified" and world.dana == "Lead"
+
+
+def test_correcting_it_there_and_back_leaves_everyone_as_after_the_win():
+    world = World().deal("A").move("A", "Won").correct("A", 2).correct("A", 1)
+    assert (world.dana, world.nina) == ("Customer", "Qualified")
+    assert world.move("A", "Proposal").dana == "Lead"
+
+
+def test_undo_of_the_win_after_a_correction():
+    world = World().deal("A").move("A", "Won").correct("A", 2).undo("A")
+    assert (world.dana, world.nina) == ("Lead", "Qualified")
+
+
+def test_a_correction_leaves_a_status_changed_by_hand():
+    assert World().deal("A").move("A", "Won").by_hand(1, "Qualified").correct("A", 2).dana == "Qualified"
+    assert World("Qualified").deal("A").move("A", "Won").by_hand(1, "Lead").by_hand(1, "Customer").correct("A", 2).dana == "Customer"
+
+
+def test_a_correction_keeps_a_customer_of_another_won_deal():
+    world = World().deal("A").deal("B").move("A", "Won").move("B", "Won").correct("A", 2)
+    assert (world.dana, world.nina, world.said) == ("Customer", "Customer", "Nina is now a customer.")
+    assert world.move("B", "Proposal").dana == "Lead"
+
+
+def test_a_correction_to_someone_who_is_a_customer_already():
+    world = World().deal("A").by_hand(2, "Customer").move("A", "Won").correct("A", 2)
+    assert (world.dana, world.nina, world.said) == ("Lead", "Customer", "Dana is a lead again.")
+    assert world.move("A", "Proposal").nina == "Customer"
+
+
+def test_the_contact_emptied_and_filled_in_later():
+    world = World().deal("A").move("A", "Won").correct("A", None)
+    assert (world.dana, world.said) == ("Lead", "Dana is a lead again.")
+    assert world.correct("A", 2).nina == "Customer"
+
+
+def test_a_contact_changed_on_a_deal_that_is_not_won_changes_no_status():
+    for stage in (*OPEN, "Lost"):
+        world = World().deal("A", stage).correct("A", 2)
+        assert (world.dana, world.nina, world.said) == ("Lead", "Qualified", "")
+
+
+def test_the_contact_changed_in_the_same_form_as_the_stage():
+    world = World().deal("A").move("A", "Won", contact_id=2)
+    assert (world.dana, world.nina) == ("Lead", "Customer")
+    assert world.outcome.offers[0].what == "Agree the first step with Nina"
+    world = World().deal("A").move("A", "Won").move("A", "Lost", contact_id=2)
+    assert (world.dana, world.nina) == ("Lead", "Qualified")
+    # The win stands again, and its contact is Nina by now.
+    assert world.undo("A").nina == "Customer" and world.dana == "Lead"
 
 
 def test_another_deal_does_not_take_away_what_a_standing_win_gave():
-    world = World().deal("A").deal("B").move("A", "Won").change("A", contact_id=2)
+    world = World().deal("A").deal("B").move("A", "Won")
     assert world.move("B", "Won").move("B", "Proposal").dana == "Customer"
 
 

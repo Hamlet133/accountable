@@ -3,7 +3,6 @@
 from sqlalchemy import Connection, delete, func, select, update
 
 from app.rules import stages
-from app.rules.moves import contacts_involved
 from app.rules.words import count, listed
 from app.store import find, log
 from app.store.deals import column, number_again
@@ -68,8 +67,7 @@ def clear(conn: Connection) -> dict:
         table: [id for id in conn.execute(select(table.c.id).where(table.c.is_sample)).scalars() if id not in stays[table]] for table in KINDS
     }
     # A contact who stays keeps their status. If the sample deal that made them a customer goes, they simply are one.
-    won = conn.execute(select(deals.c.id, deals.c.main_contact_id).where(deals.c.stage == stages.WON, deals.c.id.in_(gone[deals]))).all()
-    released = set().union(*(contacts_involved(deal.main_contact_id, [log.entry(row) for row in log.rows(conn, deal.id)]) for deal in won))
+    released = conn.execute(select(deals.c.main_contact_id).where(deals.c.stage == stages.WON, deals.c.id.in_(gone[deals]))).scalars().all()
 
     conn.execute(delete(activities).where(activities.c.id.in_(gone[activities])))
     conn.execute(delete(stage_entries).where(stage_entries.c.deal_id.in_(gone[deals])))

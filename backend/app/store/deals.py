@@ -156,9 +156,10 @@ class Above:
 
 
 def _given(conn: Connection, row, contact_id: int | None, organization: str):
-    """What the rules need to know to decide a move."""
+    """What the rules need to know to decide a move. The contact is the one typed, and the deal still has its own."""
     entries = [log.entry(entry) for entry in log.rows(conn, row.id)] if row else []
-    involved = moves.contacts_involved(contact_id, entries)
+    own = row.main_contact_id if row else contact_id
+    involved = {id for id in (own, contact_id) if id is not None}
     held = log.held_by_wins(conn, row.id if row else None)
     people = {
         person.id: moves.Contact(person.id, person.name, person.status, person.status_before_win, person.id in held)
@@ -172,7 +173,7 @@ def _given(conn: Connection, row, contact_id: int | None, organization: str):
         stage=row.stage if row else None,
         probability=row.probability if row else 0,
         close_date=row.close_date if row else None,
-        contact_id=contact_id,
+        contact_id=own,
         organization=organization,
         place=column(conn, row.stage).index(row.id) if row else 0,
         follow_ups_to_do=to_do,
@@ -184,11 +185,15 @@ def _organization_name(conn: Connection, id: int) -> str:
     return conn.execute(select(organizations.c.name).where(organizations.c.id == id)).scalar_one()
 
 
+def _save_statuses(conn: Connection, people: list[moves.Contact]) -> None:
+    for person in people:
+        conn.execute(update(contacts).where(contacts.c.id == person.id).values(status=person.status, status_before_win=person.status_before_win))
+
+
 def _save(conn: Connection, id: int, from_stage: str | None, outcome: moves.Outcome, place, today: date) -> dict:
     """Write everything a move decided, in the transaction of the whole change (K4)."""
     conn.execute(update(deals).where(deals.c.id == id).values(stage=outcome.stage, probability=outcome.probability, close_date=outcome.close_date))
-    for person in outcome.contacts:
-        conn.execute(update(contacts).where(contacts.c.id == person.id).values(status=person.status, status_before_win=person.status_before_win))
+    _save_statuses(conn, outcome.contacts)
     if from_stage:
         number_again(conn, column(conn, from_stage))
     _put(conn, id, outcome.stage, place)
@@ -261,17 +266,20 @@ def edit(conn: Connection, id: int, fields: dict, stage: str, probability: int |
     organization = find.linked(conn, organizations, fields["organization_id"], "organization_id")
     if fields.get("main_contact_id") != row.main_contact_id:
         find.linked(conn, contacts, fields.get("main_contact_id"), "main_contact_id")
+    contact_id = fields.get("main_contact_id")
+    deal, entries, people = _given(conn, row, contact_id, organization.name)
     conn.execute(update(deals).where(deals.c.id == id).values(**fields))
     if stage != row.stage:
         # G5: the same move as on the board. A close date or a probability typed in the same form is kept.
         typed = close_date if close_date != row.close_date else None
-        deal, entries, people = _given(conn, row, fields.get("main_contact_id"), organization.name)
-        outcome = moves.decide(deal, stage, today, entries, people, typed_close_date=typed, typed_probability=probability)
+        outcome = moves.decide(deal, stage, today, entries, people, typed_close_date=typed, typed_probability=probability, contact_id=contact_id)
         return _save(conn, id, row.stage, outcome, TOP, today)
     moves.check_close_date(stage, close_date, today)
     values = {"probability": stages.probability(stage, probability), "close_date": close_date}
     conn.execute(update(deals).where(deals.c.id == id).values(**values))
-    return _still(id, "Saved.")
+    changed, words = moves.correct_contact(deal, contact_id, people)
+    _save_statuses(conn, changed)
+    return _still(id, f"Saved. {words}".strip())
 
 
 def deletion(conn: Connection, id: int) -> dict:
@@ -286,10 +294,9 @@ def deletion(conn: Connection, id: int) -> dict:
 
 def remove(conn: Connection, id: int) -> None:
     row = find.one(conn, deals, id)
-    involved = moves.contacts_involved(row.main_contact_id, [log.entry(entry) for entry in log.rows(conn, id)])
     conn.execute(delete(activities).where(activities.c.deal_id == id))
     conn.execute(delete(stage_entries).where(stage_entries.c.deal_id == id))
     conn.execute(delete(deals).where(deals.c.id == id))
     number_again(conn, column(conn, row.stage))
     if row.stage == stages.WON:
-        log.forget_wins(conn, involved)
+        log.forget_wins(conn, [row.main_contact_id])

@@ -53,6 +53,10 @@ Made by the product owner on December 26, 2026:
 - The look is **mockup E**: space, few graphics, and a sunburst of the next steps at the top of the dashboard (Chosen look).
 - **Revenue won and deals won by month move to the Deals page**, off the dashboard.
 
+And on December 27, 2026:
+
+- The thirteen cases the plan had settled by itself **become rules** (G1 to G13, in Special cases), with one change: correcting the main contact of a won deal **moves the customer status** to the right person (G12).
+
 Three more questions, open in an earlier version of the intent, keep the answers it suggested: a mistaken win or loss is restored (W4), only a follow-up on the deal itself counts as its next step (N1), and clearing sample data keeps the salesperson's own records (S5).
 
 ## The records
@@ -76,7 +80,7 @@ Name (required), organization (required), main contact, stage (New unless change
 
 - **D3** [default] The main contact, value and close date can be left empty, so nobody has to invent one. An empty value reads "No value yet" and counts as $0. A deal with no close date is never late.
 - **D4** [default] Values are whole US dollars, zero or more. Probabilities are whole percentages from 0 to 100.
-- **D5** [default] The Qualified stage and the Qualified status are separate. Moving a deal never changes its contact's status, except when it's won (W2).
+- **D5** [default] The Qualified stage and the Qualified status are separate. Moving a deal never changes its contact's status, except when it's won (W2) or that win is taken back (W4, G1).
 
 Each stage's usual probability **[default]**:
 
@@ -130,6 +134,26 @@ This is the part that has to be excellent. It leads the dashboard. Its rules are
 - **W4** Undo, or moving the deal back to an open stage at any later time, puts back the close date it had while open. The contact's status goes back too, and the log keeps both moves. [default] The status stays if it was changed by hand since, or if they're the main contact of another won deal. A follow-up already accepted stays.
 - **W5** [default] Losing a deal that still has follow-ups to do offers to mark them all done. Otherwise they stay on the list.
 - **W6** [default] A deal can be added straight into Won or Lost with a past close date, so earlier sales can be entered. Its contact becomes a customer if it's won, and a follow-up is offered only when the close date is today.
+
+## Special cases
+
+What happens where two rules above or below meet, or where they leave a case open. The product owner agreed to these on December 27, 2026.
+
+| Code | Case | What happens |
+|---|---|---|
+| G1 | A deal goes straight from Won to Lost, or back | What the first move changed is put back first, then the new move applies. So a contact who became a customer only through this deal stops being one. |
+| G2 | Undo after winning or losing | It puts back everything the move changed: also a probability set by hand, and the card's place. A contact status changed by hand since then stays (W4). Moving the deal back by hand later gives the stage's usual probability (D6). Moves between open stages have no Undo, because dragging the card back does the same. |
+| G3 | A deal added straight into Won or Lost moves to an open stage | It never had an open close date, so the date becomes empty. |
+| G4 | Two won deals share a contact, and both are moved back | The contact gets the status they had before the first win. The first move back leaves them a customer, because the other deal is still won (W4). |
+| G5 | The stage is changed in a deal's form | It's the same move, with the same message, Undo and offers. A close date typed in the same form is kept. |
+| G6 | A follow-up on a won deal that's larger than every open deal | Its dot gets the largest size, not a bigger one (F2). |
+| G7 | Sample records that stay because the salesperson's own records need them (S5) | They stop counting as sample, so the line offering to clear sample data goes away. |
+| G8 | The help button on screens with no history (H3) | It reads "Help" there, and "History and help" on a deal's page, so it never promises something that isn't there. |
+| G9 | Expected revenue of the columns and of the whole board | Each is rounded once, half a dollar up, from exact figures. The columns can differ from the total by a dollar or two. |
+| G10 | A won deal in the funnel, when it skipped stages or was added straight into Won | It counts at every stage. F5 counts a deal at its furthest open stage, and these may never have had one, so Won could otherwise be larger than the stages before it. |
+| G11 | The close date of a won or lost deal is emptied | It can't be. The form says a closed deal needs one, because the monthly charts count by it. A deal added straight into Won or Lost without one gets today. |
+| G12 | A won deal's main contact is changed | While a deal is won, the customer it made is its main contact. So the new contact becomes a customer, and the one before gets back the status they had before the win. They keep it if it was changed by hand since, or if they're the main contact of another won deal (W4). The message says what changed. With the main contact emptied, only the second half applies. Deleting a won deal changes nobody's status, because the sale did happen. |
+| G13 | A deal's main contact is from another organization | Allowed, because people change jobs (D2). The form lists the organization's own contacts first. |
 
 ## Screens
 

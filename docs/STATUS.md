@@ -30,7 +30,7 @@ To bring a copy back:
 - **Plan:** `docs/intent.md` is up to date with the spec.
 - **Design:** `docs/spec.md` settles the intent's open questions. Its concerns, and the lines marked **[default]**, are for the product owner to check.
 - **Mockups:** six looks are in `docs/mockups/`. **E (Sun) is chosen**, and the app follows it. The others are kept for comparison.
-- **Build:** the dashboard, organizations, contacts, deals and pipeline, with a page for each record, timelines, the monthly charts, help, a deal's history, and sample data that can be cleared and reset. `docs/plan.md` says where everything is, and which test proves which rule. It also decides thirteen cases the spec leaves open (G1 to G13), for the product owner to check.
+- **Build:** the dashboard, organizations, contacts, deals and pipeline, with a page for each record, timelines, the monthly charts, help, a deal's history, and sample data that can be cleared and reset. `docs/plan.md` says where everything is, and which test proves which rule.
 - **Look:** the dashboard and the pipeline were measured against mockup E at 1440 and 1280 wide, on the same date, and what differed was fixed. What still differs follows a rule: "Help" on screens with no history (G8), in the same place on every screen (H1).
 - **Checked on Windows only.** Mac and Linux are checked when someone has one to hand.
 

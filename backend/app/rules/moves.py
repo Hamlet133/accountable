@@ -14,6 +14,8 @@ from app.rules.words import count, first_name, short_date
 CUSTOMER = "Customer"
 YOU, ACCOUNTABLE = "You", "Accountable"
 DAYS_TO_FIRST_STEP = 7
+SAME = object()
+"""The main contact when the form didn't change it."""
 
 
 @dataclass(frozen=True)
@@ -35,13 +37,12 @@ class Contact:
     status: str
     status_before_win: str | None = None
     held_by_another_win: bool = False
-    """They're the main contact of another deal that is won now, or its win made them a customer."""
+    """They're the main contact of another deal that is won now."""
 
 
 @dataclass(frozen=True)
 class Change:
-    """One thing a move changed. `before` equals `after` when a win found the contact already a customer:
-    the log still has to name them, so that moving back knows who to look at (G4)."""
+    """One thing a move changed."""
 
     record: str
     field: str
@@ -89,13 +90,6 @@ class Outcome:
     offers: list[Offer] = field(default_factory=list)
 
 
-def contacts_involved(contact_id: int | None, entries: list[Entry]) -> set[int]:
-    """The contacts a move may touch: the deal's own, and the one its last win named."""
-    won = _last(entries, lambda entry: entry.to_stage == stages.WON)
-    named = won.change("contact", "status") if won else None
-    return {id for id in (contact_id, named.id if named else None) if id is not None}
-
-
 def check_close_date(stage: str, close_date: date | None, today: date) -> None:
     """W1 and G11: a won or lost deal closed on some day up to today."""
     if stages.is_open(stage):
@@ -110,12 +104,10 @@ def _last(entries: list[Entry], wanted) -> Entry | None:
     return next((entry for entry in reversed(entries) if wanted(entry)), None)
 
 
-def _take_back_win(entries: list[Entry], contacts: dict[int, Contact]) -> Contact | None:
-    """W4, G4: the contact this deal's win named goes back to the status they had, unless it was changed by hand
-    since (then nothing is remembered) or another won deal still makes them a customer."""
-    won = _last(entries, lambda entry: entry.to_stage == stages.WON)
-    named = won.change("contact", "status") if won else None
-    contact = contacts.get(named.id) if named else None
+def _take_back_win(contact_id: int | None, contacts: dict[int, Contact]) -> Contact | None:
+    """W4, G4, G12: while a deal is won, the customer it made is its main contact. They go back to the status they
+    had, unless it was changed by hand since (then nothing is remembered) or another won deal makes them a customer."""
+    contact = contacts.get(contact_id)
     if not contact or contact.held_by_another_win or not contact.status_before_win or contact.status != CUSTOMER:
         return None
     return replace(contact, status=contact.status_before_win, status_before_win=None)
@@ -165,9 +157,12 @@ def decide(
     contacts: dict[int, Contact],
     typed_close_date: date | None = None,
     typed_probability: int | None = None,
+    contact_id: int | None | object = SAME,
 ) -> Outcome:
     """Move a deal to another stage, or add one there (`deal.stage` is None). A close date or probability typed in
-    the same form is kept (G5)."""
+    the same form is kept (G5). With another main contact in that form, a win is taken back from the one before and
+    given to the new one (G12)."""
+    before, deal = deal, deal if contact_id is SAME else replace(deal, contact_id=contact_id)
     adding = deal.stage is None
     closing = not stages.is_open(to_stage)
     leaving_closed = not adding and not stages.is_open(deal.stage)
@@ -186,7 +181,7 @@ def decide(
     touched: dict[int, Contact] = {}
 
     # G1: what a win changed is put back first, then the new move applies.
-    if deal.stage == stages.WON and (restored := _take_back_win(entries, contacts)):
+    if deal.stage == stages.WON and (restored := _take_back_win(before.contact_id, contacts)):
         touched[restored.id] = restored
     if to_stage == stages.WON and deal.contact_id in contacts:
         touched[deal.contact_id] = _win(touched.get(deal.contact_id, contacts[deal.contact_id]))
@@ -199,9 +194,8 @@ def decide(
         changes.append(Change("deal", "probability", deal.probability, probability, YOU if typed_probability is not None and stages.is_open(to_stage) else ACCOUNTABLE))
     if not adding:
         changes.append(Change("deal", "place", deal.place, None))
-    changes += [_status_change(contacts[id], after) for id, after in touched.items()]
-
     moved = [contact for id, contact in touched.items() if contact != contacts[id]]
+    changes += [_status_change(contacts[contact.id], contact) for contact in moved]
     words = [f"{to_stage}." if closing else "" if adding else f"Moved {'back ' if leaving_closed else ''}to {to_stage}."]
     if closing or leaving_closed:
         words.append(_date_words(None if closing else deal.close_date, close_date, today))
@@ -217,6 +211,15 @@ def decide(
         can_undo=not adding and (closing or leaving_closed),
         offers=_offers(deal, to_stage, close_date, today, contacts),
     )
+
+
+def correct_contact(deal: Deal, contact_id: int | None, contacts: dict[int, Contact]) -> tuple[list[Contact], str]:
+    """G12: another main contact on a deal that stays won. Answers with those whose status changes, and the words."""
+    if deal.stage != stages.WON or contact_id == deal.contact_id:
+        return [], ""
+    after = [_take_back_win(deal.contact_id, contacts), _win(contacts[contact_id]) if contact_id in contacts else None]
+    moved = [contact for contact in after if contact and contact != contacts[contact.id]]
+    return moved, " ".join(filter(None, (_status_words(contacts[contact.id], contact) for contact in moved)))
 
 
 def _offers(deal: Deal, to_stage: str, close_date: date | None, today: date, contacts: dict[int, Contact]) -> list[Offer]:
@@ -243,25 +246,20 @@ def undo(deal: Deal, entries: list[Entry], contacts: dict[int, Contact], today: 
     close_date, probability = before("close_date", deal.close_date), before("probability", deal.probability)
 
     touched: dict[int, Contact] = {}
-    if last.to_stage == stages.WON and (restored := _take_back_win(entries, contacts)):
+    if last.to_stage == stages.WON and (restored := _take_back_win(deal.contact_id, contacts)):
         touched[restored.id] = restored
-    if last.from_stage == stages.WON:
-        change = last.change("contact", "status")
-        contact = contacts.get(change.id) if change else None
-        if contact and change.before == CUSTOMER and contact.status == change.after:
+    if last.from_stage == stages.WON and deal.contact_id in contacts:
+        contact, change = contacts[deal.contact_id], last.change("contact", "status")
+        # The win stands again. A status changed by hand since the move stays, unless the contact is a new one (G12).
+        if change and change.before == CUSTOMER and (change.id != contact.id or contact.status == change.after):
             touched[contact.id] = _win(contact)
-        elif contact_id := _winner(entries[:-1]):
-            # The win stands again, so the log has to keep naming its contact.
-            if contact_id in contacts:
-                touched[contact_id] = contacts[contact_id]
 
     changes = [Change("deal", "close_date", deal.close_date, close_date)]
     if deal.probability != probability:
         changes.append(Change("deal", "probability", deal.probability, probability))
     changes.append(Change("deal", "place", deal.place, None))
-    changes += [_status_change(contacts[id], after) for id, after in touched.items()]
-
     moved = [contact for id, contact in touched.items() if contact != contacts[id]]
+    changes += [_status_change(contacts[contact.id], contact) for contact in moved]
     words = [f"Undone. Back in {last.from_stage}.", _date_words(deal.close_date, close_date, today)]
     words += [_status_words(contacts[contact.id], contact) for contact in moved]
     return Outcome(
@@ -273,9 +271,3 @@ def undo(deal: Deal, entries: list[Entry], contacts: dict[int, Contact], today: 
         message=" ".join(word for word in words if word),
         place=before("place", None),
     )
-
-
-def _winner(entries: list[Entry]) -> int | None:
-    won = _last(entries, lambda entry: entry.to_stage == stages.WON)
-    named = won.change("contact", "status") if won else None
-    return named.id if named else None

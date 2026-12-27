@@ -170,6 +170,38 @@ def test_a_status_changed_by_hand_stays_when_moving_back(api):
     assert api.get(f"contacts/{contact}")["status"] == "Qualified"
 
 
+def test_correcting_the_contact_of_a_won_deal(api):
+    """G12, in the deal's form."""
+    dana, nina = api.contact(), api.contact("Nina Petrov", status="Qualified")
+    organization = api.organization()
+    id = api.deal(organization=organization, main_contact_id=dana)
+    api.post(f"deals/{id}/move", stage="Won")
+
+    def status(*people):
+        return [api.get(f"contacts/{person}")["status"] for person in people]
+
+    fields = {"name": "Website", "organization_id": organization, "stage": "Won", "close_date": day(0)}
+    assert api.put(f"deals/{id}", **fields, main_contact_id=dana)["message"] == "Saved."
+    assert status(dana, nina) == ["Customer", "Qualified"]
+    assert api.put(f"deals/{id}", **fields, main_contact_id=nina)["message"] == "Saved. Dana is a lead again. Nina is now a customer."
+    assert status(dana, nina) == ["Lead", "Customer"]
+    answer = api.put(f"deals/{id}", **{**fields, "stage": "New", "main_contact_id": dana})
+    assert answer["message"] == "Moved back to New. Close date is now empty. Nina is qualified again."
+    assert status(dana, nina) == ["Lead", "Qualified"]
+
+
+def test_a_customer_of_another_won_deal_stays_one(api):
+    """W4 and G12, whether a deal's contact is corrected or the deal moves back."""
+    dana, nina, organization = api.contact(), api.contact("Nina Petrov"), api.organization()
+    first, second, third = (api.deal(name, organization, main_contact_id=dana, stage="Won") for name in ("First", "Second", "Third"))
+    fields = {"name": "First", "organization_id": organization, "stage": "Won", "close_date": day(0)}
+    assert api.put(f"deals/{first}", **fields, main_contact_id=nina)["message"] == "Saved. Nina is now a customer."
+    api.post(f"deals/{second}/move", stage="New")
+    assert api.get(f"contacts/{dana}")["status"] == "Customer"
+    api.post(f"deals/{third}/move", stage="New")
+    assert api.get(f"contacts/{dana}")["status"] == "Lead"
+
+
 def test_deleting_the_deal_that_made_a_customer_keeps_them_one(api):
     """G12, also after another deal of theirs is won by mistake."""
     contact = api.contact()

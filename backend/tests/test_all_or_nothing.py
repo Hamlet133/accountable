@@ -36,9 +36,10 @@ def prepared(sample):
     deal = sample.deal("Open", organization, stage="Proposal", main_contact_id=contact, close_date=day(9))
     won = sample.deal("Won", organization, stage="Proposal", main_contact_id=contact, close_date=day(9))
     entry = sample.post(f"deals/{won}/move", stage="Won")["undo"]
+    alone = sample.deal("Alone", organization, stage="Won", main_contact_id=sample.contact("Alone Contact"))
     sample.step("A", 1, deal_id=deal)
     sample.step("B", 1, contact_id=contact)
-    return {"organization": organization, "contact": contact, "deal": deal, "won": won, "entry": entry}
+    return {"organization": organization, "contact": contact, "deal": deal, "won": won, "alone": alone, "entry": entry}
 
 
 CHANGES = {
@@ -51,6 +52,7 @@ CHANGES = {
         {"name": "New", "stage": "Won", "new_organization": {"name": "O"}, "new_contact": {"name": "C"}, "next_step": {"follow_up": "Call", "due_on": day(1)}},
     ),
     "winning in the form": lambda ids: ("PUT", f"deals/{ids['deal']}", {"name": "Renamed", "organization_id": ids["organization"], "main_contact_id": ids["contact"], "stage": "Won"}),
+    "correcting a won deal's contact": lambda ids: ("PUT", f"deals/{ids['alone']}", {"name": "Alone", "organization_id": ids["organization"], "main_contact_id": ids["contact"], "stage": "Won", "close_date": day(0)}),
     "deleting a deal": lambda ids: ("DELETE", f"deals/{ids['won']}", None),
     "deleting a contact": lambda ids: ("DELETE", f"contacts/{ids['contact']}", None),
     "clearing the sample data": lambda ids: ("POST", "sample/clear", {}),
