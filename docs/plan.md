@@ -2,13 +2,13 @@
 
 How the MVP in `docs/spec.md` gets built: which files, in what order, what could go wrong and how it's proved. Codes such as N3 are the spec's rules. If this plan and the spec disagree, the spec wins, and the plan gets corrected.
 
-Nothing in this plan is built yet.
+All nine phases are built. Where the build turned out differently, this plan has been corrected.
 
 ## Before the build starts
 
 ### For the product owner
 
-1. **Move the project out of OneDrive.** The course's setup guide says to keep it out of synced folders. The build adds thousands of small files (`node_modules/`, `.venv/`), and syncing can lock them while they're being written. Now is the easiest time: nothing is installed yet, so moving the whole folder, to `C:\Users\<you>\Projects` for example, is enough.
+1. **Move the project out of OneDrive.** Done before the build. The course's setup guide says to keep it out of synced folders: the build adds thousands of small files (`node_modules/`, `.venv/`), and syncing can lock them while they're being written.
 2. **Records don't survive a change to the tables yet.** U1 to U5 are undecided, so during the build a changed table means starting the database again. Use only sample data until that's settled.
 
 ### Cases the spec doesn't settle
@@ -42,7 +42,7 @@ Everything is new except `AGENTS.md`, `docs/STATUS.md` and this file. `README.md
 | `package.json`, `package-lock.json` | `frontend/` as a workspace, the three commands, and Playwright |
 | `pyproject.toml`, `uv.lock`, `.python-version` | Python 3.12 and the backend's packages |
 | `playwright.config.ts` | End-to-end tests in the installed Chrome (`channel: 'chrome'`) |
-| `scripts/dev.mjs` | Installs what's missing, starts both halves, prints the address, and stops both together |
+| `scripts/dev.mjs` | Installs what's missing, starts both halves, prints the address, starts the backend again when its code changes, and stops both together |
 | `scripts/test.mjs` | Runs every kind of test, even after one fails, and fails if any did |
 | `scripts/seed.mjs` | Passes `npm run seed` on to the backend |
 | `scripts/shared.mjs` | Finding `uv`, starting programs the same way on Windows, Mac and Linux, and clear messages when Node.js or uv is missing |
@@ -54,7 +54,7 @@ The scripts use only what Node.js includes, because `npm run dev` has to work be
 | | `npm run dev` | End-to-end tests |
 |---|---|---|
 | Frontend | Vite on `127.0.0.1:5173`, the address it prints. It passes `/api` on to the backend. | Built once, before the tests. Each backend serves that copy, and sends any page address that isn't a file to `index.html` (R6). |
-| Backend | Uvicorn on `127.0.0.1:8000`, restarting when a file in `backend/` changes | One for each test file, on a free port |
+| Backend | Uvicorn on `127.0.0.1:8000`. `scripts/dev.mjs` starts it again when a file in `backend/app/` changes, because Uvicorn's own way hung on Windows. | One for each test file, on a free port |
 | Database | `~/Accountable/accountable.db` | A temporary file for each backend |
 
 If a port is taken, `npm run dev` says which one and stops, rather than moving to another address.
@@ -73,9 +73,11 @@ If a port is taken, `npm run dev` says which one and stops, rather than moving t
 | `rules/next_steps.py` | Groups, order, reasons, days until due, the first item, the three beside it, and the 24 for the sunburst (N1 to N8, F2, F8) |
 | `rules/moves.py` | What a move changes and what moving back restores (W1 to W6, G1 to G5) |
 | `rules/figures.py` | Totals, expected revenue, funnel, months (F3, F5, T8) |
-| `store/` | Reading and writing, one file per kind of record, plus `timeline.py` and `dashboard.py` |
+| `rules/checks.py`, `words.py` | What a record may hold (D3, D4, W1, A1), and putting counts and lists into words |
+| `refused.py` | A refusal, with the words the screen shows |
+| `store/` | Reading and writing, one file per kind of record, plus `timeline.py`, `dashboard.py`, and `log.py` for a deal's stage entries |
 | `routes/` | The API, one file per section |
-| `sample/data.py`, `fill.py`, `clear.py` | The sample records as days before or after today, filling and clearing (S3 to S6) |
+| `sample/data.py`, `fill.py`, `start.py`, `clear.py` | The sample records as days before or after today, filling, filling only a new database, and clearing (S3 to S6) |
 | `copies.py` | Making a dated copy of the database with Python's own SQLite backup, which is safe while the app is open. It's the only file that knows the database is SQLite, apart from the address in `config.py`. |
 | `seed.py` | `npm run seed` (S7) |
 
@@ -85,17 +87,19 @@ If a port is taken, `npm run dev` says which one and stops, rather than moving t
 
 | Path | What it's for |
 |---|---|
-| `main.tsx`, `app/` | Addresses, the sidebar, the help button and its panel, and the sample data line |
+| `main.tsx`, `app/` | Addresses, the sidebar, the top of every page, and the sample data line |
 | `api/` | One place that calls the backend, sends today's date and turns failures into messages; the types |
 | `styles/tokens.css`, `base.css` | The brand: colors, fonts, sizes, corners. No other file holds a color. |
 | `components/` | Button, field, dialog, table, message with Undo, empty screen, label, stage picker |
 | `dashboard/` | The page, `Sunburst.tsx`, the first task, a task row, the "what's next?" prompt, the funnel and recent activity |
 | `lib/sunburst.ts` | Turns days and values into lines and dots. Drawing only, no rules. |
 | `lib/format.ts` | Money and dates (B7) |
+| `lib/useAllDrawn.ts` | Long lists draw what can be seen first and the rest right after (Q2) |
+| `record/` | What the three record pages share, and the next steps at the top of two of them |
 | `organizations/`, `contacts/`, `deals/` | Each section's table, form and record page. `deals/` also has the two monthly charts. Their look is described below. |
 | `pipeline/` | The board, a column and a card |
 | `timeline/` | The timeline and the activity form |
-| `help/` | Three to five steps for each screen (H2) |
+| `help/` | The help button and its panel, three to five steps for each screen, and a deal's history (H1 to H3) |
 
 ### Pages without a mockup
 
@@ -160,6 +164,8 @@ JSON under `/api`. Every request sends `X-Today`. A refusal says what happened a
 | `GET /api/{kind}/{id}/deletion` | What deleting would do (T7) |
 | `GET /api/deals/won-by-month` | The two monthly charts (T8) |
 | `GET /api/pipeline` | The columns with their cards and figures |
+| `GET /api/stages` | The stages with their usual probabilities, for the forms (D6) |
+| `GET /api/health` | Whether the backend is ready, for `npm run dev` and the tests |
 | `POST /api/deals/{id}/move` | The new stage, and the deal it should sit above (none means the bottom), which stays right even if the board on screen is out of date. Leaving the place out puts it at the top (P6). Answers with the message, what to offer next (W2, W5) and the entry that Undo needs. |
 | `POST /api/deals/{id}/undo` | Undoes that entry, if it's still the deal's latest |
 | `POST /api/activities`, `PUT, DELETE /api/activities/{id}` | Activities and follow-ups |
@@ -256,7 +262,7 @@ If time runs short, cut in this order: the table view of the monthly charts, the
 | **Sample data ages badly** | It's worked out from the day it's created, and month ends move wins into other months | A test that fills it for every day of two years, one of them a leap year |
 | **New library versions** | The builder may remember an older way of using them | Read the current documentation, and pin versions in the lock files |
 | **Windows** | Programs start differently, and an open database file can't be replaced | One shared script for starting programs. `npm run seed` refuses while the app runs (S7). |
-| **Speed with 5,000 activities** | The dashboard reads from four tables | Few queries, indexes on the links and due dates, and a timed test. If 1,000 rows are slow to draw, draw only the visible ones. |
+| **Speed with 5,000 activities** | The dashboard reads from four tables | Few queries, indexes on the links and due dates, and a timed test. 1,000 rows were slow to draw on a busy computer, so a long list draws what can be seen first and the rest right after. The library for the monthly charts loads only on the Deals page. |
 | **The sunburst gets crowded** | 24 lines leave little room near the center | Tried on the mockup: 24 can be read, with a few dots touching. Test it with 24 in Phase 4. |
 
 ### What this could break
@@ -276,7 +282,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 
 ## 4. Proof
 
-`npm test` runs everything in the first three tables, plus type checking. Each end-to-end test file starts its own backend, on a free port with a temporary database, so files can run side by side and never touch real data. The three kinds don't depend on each other, so they run at the same time, except `test_speed.py`, which runs alone at the end so the others don't slow it down.
+`npm test` runs everything in the first three tables, plus type checking. Each end-to-end test file starts its own backend, on a free port with a temporary database, so files can run side by side and never touch real data. The three kinds don't depend on each other, so they run at the same time, except `test_speed.py` and `speed.spec.ts`, which run alone at the end so the others don't slow them down.
 
 ### Backend: `backend/tests/`
 
@@ -302,13 +308,14 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | `lib/format.test.ts` | Money, dates with and without the year, and singular and plural (B7) |
 | `api/client.test.ts` | Today's date is sent, and a failure becomes a message (Q3, Q5) |
 | `components/table.test.tsx` | Searching, sorting, and empty cells last (T1, T2) |
+| `pipeline/moving.test.ts` | Where a card goes on screen before the backend has answered (P3) |
 | `dashboard/*.test.tsx` | Nothing to do, one item, more than four urgent, and no deal at all (N8, F8) |
 
 ### End to end: `e2e/`
 
 | File | What it proves | Criterion |
 |---|---|---|
-| `start.spec.ts` | `npm run dev` starts and opens on the dashboard, with sample data on every screen | 1 |
+| `start.spec.ts` | `npm run dev` starts and opens on the dashboard, with sample data on every screen, and starts the backend again when its code changes | 1 |
 | `next-steps.spec.ts` | Every follow-up is listed until done; marking done offers the next; a new date moves it; the sunburst and the list agree; four items show at 1280 by 720 | 3, 10 |
 | `records.spec.ts` | Add, search, sort, edit and delete, after a refresh and a restart | 4 |
 | `sample.spec.ts` | Clear, restart, still clear, and every empty screen | 5 |
@@ -319,6 +326,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | `help.spec.ts` | Help on every screen, history on a deal, and nothing opens by itself | 11 |
 | `failures.spec.ts` | A failed save says so, keeps what was typed and puts the card back; text that looks like code stays text; only web links open | |
 | `midnight.spec.ts` | The browser and the backend in different time zones, just before and after midnight | |
+| `speed.spec.ts` | With the same number of records as `test_speed.py`, every screen opens and responds within a second (Q2) | |
 | `quality.spec.ts` | Contrast on every screen, the main tasks by keyboard alone, no errors in the console, nothing loaded from the internet | 12, 13 |
 
 ### Where every rule goes
@@ -342,7 +350,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | S1 to S8 | 1, 3, 8 | `start.spec.ts`, `test_sample.py`, `test_seed_and_copies.py`, `sample.spec.ts` |
 | U1 to U5 | Not built | Undecided |
 | B1 to B7 | 4 to 8 | `quality.spec.ts`, `format.test.ts`, and the product owner's eye |
-| Q1 to Q6 | 3, 4, 7, 9 | `quality.spec.ts`, `test_speed.py`, `failures.spec.ts`, `test_guard.py`, `midnight.spec.ts` |
+| Q1 to Q6 | 3, 4, 7, 9 | `quality.spec.ts`, `test_speed.py`, `speed.spec.ts`, `failures.spec.ts`, `test_guard.py`, `midnight.spec.ts` |
 | K1 to K8 | 1 to 3 | `test_all_or_nothing.py`, and the layout in section 1: only `store/` and `sample/` use the database, only `rules/` decides |
 
 ### By people
