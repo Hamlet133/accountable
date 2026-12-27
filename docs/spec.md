@@ -398,4 +398,4 @@ What the mockups had to answer:
 - **Is it visually stunning, or only tidy?** The product owner loves it.
 - **Does the sunburst hold up on a busy day?** Up to a point. Tried with more records than the sample data has, 24 lines can still be read, with a few dots touching, and 50 can't. That's where F2's limit comes from.
 
-The Deals page has no mockup yet, and it now holds the two monthly charts (T8).
+The Deals page, which holds the two monthly charts (T8), has no mockup. The product owner decided on December 26, 2026 that it doesn't need one: it's styled like the dashboard and the pipeline. `docs/plan.md` describes how.
