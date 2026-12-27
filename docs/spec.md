@@ -15,9 +15,8 @@ How to read it:
 
 1. **Moving in from a spreadsheet is typing.** The final test is a week of real use with real records, but importing is out of scope. The spec makes adding quick instead (T4, T5). If there are more than about 50 records to bring over, reconsider the import.
 2. **The stage colors bend the brand.** There are six stages and five brand colors, and the brand makes the fifth, Raspberry, the alert color as well. Won would look like a warning. The spec keeps Raspberry for overdue and late only, and gives Won Midnight and Lost Sea Mist (B3). In the chosen look they appear only on the pipeline, as a bar under each stage's name, so none depends on its color alone and Won doesn't weigh the page down.
-3. **The project folder is inside OneDrive.** The course's setup guide advises against that, because syncing can lock or duplicate files while the app runs. The spec keeps the salesperson's data outside the project folder (S1), so their records are safe from it. Moving the project itself before Build is still advisable.
-4. **Late deals aren't listed for being late.** The intent's list holds follow-ups and deals with no next step. A late deal with a next step appears when that step is due, and its lateness is part of the reason shown (N6).
-5. **Undecided: keeping records through updates.** Nothing says yet what happens to real records when a new version changes the database. The product owner will decide later, with the course: Day 3 doesn't cover it, and Week 1 Day 5 brings in database updates with the move to Supabase. U1 to U5 are a proposal, and the MVP doesn't build them. Decide before keeping real records in Accountable.
+3. **Late deals aren't listed for being late.** The intent's list holds follow-ups and deals with no next step. A late deal with a next step appears when that step is due, and its lateness is part of the reason shown (N6).
+4. **Undecided: keeping records through updates.** Nothing says yet what happens to real records when a new version changes the database. The product owner will decide later, with the course: Day 3 doesn't cover it, and Week 1 Day 5 brings in database updates with the move to Supabase. U1 to U5 are a proposal, and the MVP doesn't build them. Decide before keeping real records in Accountable.
 
 ### Gaps and contradictions found in the intent, and what the spec does
 
@@ -39,7 +38,7 @@ The intent has since been brought up to date where these change what it promises
 | "Qualified" | It's both a contact's status and a deal's stage | D5 |
 | A lost deal | Its follow-ups would stay on the dashboard with nothing to say about them | W5 |
 | Every change is kept | Nothing said what happens when a save fails | Q3 |
-| Every change is kept | Later versions will change the database, and SQLAlchemy doesn't alter existing tables by itself | Undecided, see concern 5 |
+| Every change is kept | Later versions will change the database, and SQLAlchemy doesn't alter existing tables by itself | Undecided, see concern 4 |
 | Figures on the dashboard and the board | If both halves of the app work them out, they can disagree | K2 |
 | "Today" | The later host runs on UTC, so its date can differ from the salesperson's | Q5 |
 
@@ -140,7 +139,7 @@ The five sections are always in view in a sidebar on the left, with names as wel
 
 ```
 +---------------+--------------------------------------------------------+
-| Accountable   | Saturday, December 26                [History and help]|
+| Accountable   | Saturday, December 26                            [Help]|
 |               | Two things are overdue, and two are due today.         |
 | Dashboard     |                                                        |
 | Organizations |        \    |    /          Do this first              |
@@ -253,7 +252,7 @@ The five sections are always in view in a sidebar on the left, with names as wel
 
 ## Keeping records through updates
 
-**Undecided.** This is a proposal to evaluate later (concern 5). The plan leaves it out until then.
+**Undecided.** This is a proposal to evaluate later (concern 4). The plan leaves it out until then.
 
 Accountable remembers for the salesperson, so a new version must never cost them a record.
 
