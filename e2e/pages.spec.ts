@@ -1,0 +1,170 @@
+/** Criteria 6 and 9: the status filter, linked records, timelines, and Back and refresh. */
+import type { Page } from '@playwright/test'
+import { day, dayWords, expect, expectRefused, message, open, test, useApp } from './app'
+
+const app = useApp({ empty: true })
+
+const panel = (page: Page) => page.getByRole('dialog')
+const name = (page: Page) => page.getByRole('heading', { level: 1 })
+const timeline = (page: Page) => page.locator('.timeline > ol > li')
+let ids: Record<string, number>
+
+test.beforeAll(async () => {
+  const harbor = await app.organization('Harbor Lane', { industry: 'Dental', website: 'harbor.example.com' })
+  const birch = await app.organization('Birch and Co')
+  const dana = await app.contact('Dana Reyes', { organization_id: harbor, email: 'dana@example.com', job_title: 'Practice manager' })
+  const ben = await app.contact('Ben Ode', { organization_id: harbor, status: 'Qualified' })
+  const maya = await app.contact('Maya Lind', { organization_id: birch, status: 'Customer' })
+  const website = await app.deal('Website', harbor, { main_contact_id: dana, value: 18_000, stage: 'Proposal', close_date: day(-2) })
+  const other = await app.deal('Other', birch, { main_contact_id: maya, value: 500 })
+  await app.post('activities', { type: 'Call', contact_id: ben, description: 'Ben asked about prices', happened_on: day(-3) })
+  await app.post('activities', { type: 'Email', deal_id: website, description: 'Sent the first quote', happened_on: day(-1), follow_up: 'Ask what they think', due_on: day(1) })
+  await app.post('activities', { type: 'Note', deal_id: other, description: 'Not about Harbor Lane', happened_on: day(-1) })
+  ids = { harbor, birch, dana, ben, maya, website, other }
+})
+
+test('contacts filter by status, and Back and refresh keep the filter', async ({ page }) => {
+  await open(page, app, '/contacts')
+  await expect(page.locator('tbody .name')).toHaveText(['Ben Ode', 'Dana Reyes', 'Maya Lind'])
+  await page.getByRole('button', { name: 'Leads' }).click()
+  await expect(page.locator('tbody .name')).toHaveText(['Dana Reyes'])
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Leads' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: 'Dana Reyes' }).click()
+  await expect(name(page)).toHaveText('Dana Reyes')
+  await page.goBack()
+  await expect(page.locator('tbody .name')).toHaveText(['Dana Reyes'])
+  await page.getByRole('button', { name: 'Customers' }).click()
+  await expect(page.locator('tbody .name')).toHaveText(['Maya Lind'])
+})
+
+test("an organization's page brings everything about it together", async ({ page }) => {
+  await open(page, app, `/organizations/${ids.harbor}`)
+  await expect(name(page)).toHaveText('Harbor Lane')
+  const details = page.getByRole('complementary')
+  await expect(details.getByRole('link', { name: 'harbor.example.com' })).toHaveAttribute('href', 'https://harbor.example.com')
+  await expect(details.locator('.linked').first()).toContainText('Ben Ode')
+  await expect(details.locator('.linked').last()).toContainText('Website$18,000')
+  await expect(details.locator('.linked').last()).toContainText('2 days late')
+  // One timeline for its contacts and deals, newest first, and nothing about anyone else.
+  await expect(timeline(page).locator('strong').first()).toHaveText('Added at Proposal')
+  await expect(timeline(page).locator('strong')).toHaveText(['Added at Proposal', 'Email to Dana Reyes', 'Call with Ben Ode'])
+  await expect(timeline(page).nth(1)).toContainText('Website')
+  await details.getByRole('link', { name: 'Website $18,000' }).click()
+  await expect(page).toHaveURL(`${app.address}/deals/${ids.website}`)
+})
+
+test("a contact's page includes the deals where they're the main contact", async ({ page }) => {
+  await open(page, app, `/contacts/${ids.dana}`)
+  await expect(page.getByRole('complementary')).toContainText('dana@example.com')
+  await expect(timeline(page).locator('strong')).toHaveText(['Added at Proposal', 'Email to Dana Reyes'])
+  await open(page, app, `/contacts/${ids.ben}`)
+  await expect(timeline(page).locator('strong')).toHaveText(['Call with Ben Ode'])
+  await expect(page.getByRole('complementary')).toContainText('DealsAdd dealNone yet')
+})
+
+test("a deal's next step is at the top, and marking it done asks for the next one", async ({ page }) => {
+  await open(page, app, `/deals/${ids.website}`)
+  const next = page.getByRole('region', { name: 'Next step' })
+  await expect(next).toContainText('Ask what they thinkDue tomorrow')
+  await next.getByRole('button', { name: 'Mark done' }).click()
+  await expect(next).toContainText("Done. What's next for Website?")
+  await next.getByLabel('What to do next').fill('Send the contract')
+  await next.getByLabel('Due date').fill(day(4))
+  await next.getByRole('button', { name: 'Add next step' }).click()
+  await expect(next).toContainText(`Send the contractDue ${dayWords(4)}`)
+  // A plain next step sits at the day it was added, and the finished one keeps the day it was done (A4, R4).
+  await expect(timeline(page).first()).toContainText(`Next step added ${dayWords(0)}`)
+  await expect(page.locator('.timeline .step', { hasText: 'Ask what they think' })).toContainText(`Done ${dayWords(0)}`)
+  await page.getByRole('button', { name: 'Close this message' }).click()
+  await page.getByRole('button', { name: 'Mark not done: Ask what they think' }).click()
+  await expect(message(page)).toContainText('Marked not done.')
+  await expect(next.locator('.what')).toHaveText(['Ask what they think', 'Send the contract'])
+  await next.getByRole('button', { name: 'Change date', exact: true }).click()
+  await next.getByLabel('New date').fill(day(9))
+  await next.getByRole('button', { name: 'Change date', exact: true }).click()
+  await expect(next.locator('.what')).toHaveText(['Send the contract', 'Ask what they think'])
+})
+
+test('activities are logged, edited and deleted in the timeline', async ({ page, problems }) => {
+  await open(page, app, `/deals/${ids.website}`)
+  await page.getByRole('button', { name: 'Log activity' }).click()
+  await panel(page).getByRole('button', { name: 'Log activity' }).click()
+  await expect(panel(page).getByText('Say what happened, or what to do next.').first()).toBeVisible()
+  expectRefused(problems)
+  await panel(page).getByText('Call', { exact: true }).click()
+  await panel(page).getByLabel('What happened').fill('They like it.\nThe partners decide on Friday.')
+  await panel(page).getByLabel('When').fill(day(1))
+  await panel(page).getByRole('button', { name: 'Log activity' }).click()
+  await expect(panel(page).getByText(/can't have happened in the future/).first()).toBeVisible()
+  expectRefused(problems)
+  await panel(page).getByLabel('When').fill(day(-1))
+  await panel(page).getByRole('button', { name: 'Log activity' }).click()
+  await expect(panel(page)).toHaveCount(0)
+  const call = timeline(page).filter({ hasText: 'They like it.' })
+  await expect(call).toContainText(`Call with Dana Reyes ${dayWords(-1)}`)
+  // It happened yesterday, so it sits below today's entries.
+  await expect(timeline(page).nth(2)).toContainText('They like it.')
+
+  await call.getByRole('button', { name: /^Edit/ }).click()
+  await expect(panel(page).getByLabel('What happened')).toHaveValue('They like it.\nThe partners decide on Friday.')
+  await panel(page).getByLabel('What happened').fill('They want it.')
+  await panel(page).getByLabel('Next step').fill('Call the partners')
+  await panel(page).getByRole('button', { name: 'Save', exact: true }).click()
+  const edited = timeline(page).filter({ hasText: 'They want it.' })
+  await expect(edited.getByRole('button', { name: 'Mark done: Call the partners' })).toBeVisible()
+
+  await edited.getByRole('button', { name: /^Delete/ }).click()
+  await expect(panel(page)).toContainText('Call the partners')
+  await panel(page).getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(message(page)).toContainText('Deleted.')
+  await expect(edited).toHaveCount(0)
+  // What Accountable logs by itself can't be changed.
+  await expect(timeline(page).filter({ hasText: 'Added at Proposal' }).getByRole('button')).toHaveCount(0)
+})
+
+test('a contact gets a next step of their own, which shows on the dashboard', async ({ page }) => {
+  await open(page, app, `/contacts/${ids.ben}`)
+  await page.getByRole('button', { name: 'Add next step' }).click()
+  await page.getByRole('textbox', { name: 'What to do next' }).fill('Send Ben the prices')
+  await page.getByLabel('Due date').fill(day(0))
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('region', { name: 'Next step' })).toContainText('Send Ben the pricesDue today')
+  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('link', { name: 'Send Ben the prices', exact: true }).click()
+  await expect(name(page)).toHaveText('Ben Ode')
+})
+
+test('records link to each other, and Back and refresh work', async ({ page }) => {
+  await open(page, app, `/deals/${ids.website}`)
+  await page.getByRole('complementary').getByRole('link', { name: 'Dana Reyes' }).click()
+  await expect(name(page)).toHaveText('Dana Reyes')
+  await page.getByRole('complementary').getByRole('link', { name: 'Harbor Lane' }).click()
+  await expect(name(page)).toHaveText('Harbor Lane')
+  await page.reload()
+  await expect(name(page)).toHaveText('Harbor Lane')
+  await page.goBack()
+  await expect(name(page)).toHaveText('Dana Reyes')
+  await page.goBack()
+  await expect(name(page)).toHaveText('Website')
+})
+
+test('adding from an organization already knows which one', async ({ page }) => {
+  await open(page, app, `/organizations/${ids.birch}`)
+  await page.getByRole('button', { name: 'Add deal' }).click()
+  await expect(panel(page).getByLabel('Organization').locator('option:checked')).toHaveText('Birch and Co')
+  await panel(page).getByLabel('Name', { exact: true }).fill('Second')
+  await panel(page).getByRole('button', { name: 'Add deal' }).click()
+  await expect(page.getByRole('complementary').getByRole('link', { name: 'Second' })).toBeVisible()
+})
+
+test('deleting from a page goes back to the table, and an old address says so', async ({ page, problems }) => {
+  await open(page, app, `/deals/${ids.other}`)
+  await page.getByRole('button', { name: 'Delete Other' }).click()
+  await panel(page).getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page).toHaveURL(`${app.address}/deals`)
+  await expect(page.locator('tbody .name')).toHaveText(['Second', 'Website'])
+  await open(page, app, `/deals/${ids.other}`)
+  await expect(page.locator('.empty')).toContainText("isn't here any more")
+  expectRefused(problems, 404)
+})
