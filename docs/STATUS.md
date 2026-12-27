@@ -38,4 +38,5 @@ To bring a copy back:
 
 1. Someone who has never seen Accountable takes the ten-second test on the dashboard (criterion 2).
 2. The product owner compares the app with mockup E (criterion 12), and goes through everything with the browser's console open (criterion 13).
-3. The product owner decides U1 to U5, before keeping real records.
+3. A fresh session reviews the branch against `docs/REVIEW.md`, and its Important findings are fixed before the merge.
+4. The product owner decides U1 to U5, before keeping real records.
