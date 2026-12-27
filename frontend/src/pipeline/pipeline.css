@@ -1,0 +1,25 @@
+/* Mockup E's pipeline. The page fits the window, and long columns scroll by themselves (P1). */
+main:has(> .board) { height: 100vh; display: flex; flex-direction: column; padding-bottom: 0; }
+.board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 5vw - 54px, 20px); flex: 1; min-height: 0; margin-top: 4px; }
+.col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.col .head { position: relative; height: 104px; margin-bottom: 8px; flex: none; }
+.head h2 { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.head h2 .n { font-weight: 400; color: var(--ink-2); }
+.head b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -0.05em; margin-top: 10px; line-height: 1.2; }
+.head small { font-size: 13px; white-space: nowrap; color: var(--ink-2); }
+.head .iconbtn { position: absolute; right: 0; top: -7px; }
+.head .iconbtn:hover { background: var(--panel); }
+.head i { position: absolute; left: 0; right: 0; bottom: 8px; height: 8px; }
+.cards { flex: 1; min-height: 120px; overflow-y: auto; padding: 6px 0 20px; border-radius: var(--corner); scrollbar-width: thin; scrollbar-color: var(--mist) transparent; }
+.cards.over { background: var(--hair); }
+.card { position: relative; background: var(--panel); border-radius: var(--corner); padding: 12px; margin-bottom: 10px; cursor: grab; }
+.card.lifted { box-shadow: var(--shadow); }
+.card:focus-visible { outline-offset: -2px; }
+.card strong { display: block; font-weight: 600; line-height: 1.3; padding-right: 20px; overflow-wrap: anywhere; }
+.card:hover strong a { text-decoration: underline; text-underline-offset: 3px; }
+.card .org { display: block; font-size: 13px; color: var(--ink-2); margin: 2px 0 8px; }
+.card .row { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 6px; font-size: 14px; }
+.card .novalue { font-family: var(--sans); font-size: 13px; letter-spacing: 0; color: var(--ink-2); }
+.card > .label, .card > .nostep { margin-top: 8px; }
+.card .move { position: absolute; top: 5px; right: 4px; width: 28px; height: 28px; }
+.card .move .icon { width: 16px; height: 16px; }

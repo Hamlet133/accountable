@@ -1,0 +1,7 @@
+.steps { counter-reset: step; display: grid; gap: 18px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.steps li::before { content: counter(step); font: 600 14px/28px var(--mono); text-align: center; width: 28px; height: 28px; border-radius: 50%; background: var(--page); }
+.history { display: grid; gap: 22px; }
+.history strong { font-weight: 600; }
+.history ul { margin-top: 6px; display: grid; gap: 4px; font-size: 14px; }
+.panelbody > .choices { margin-bottom: 4px; }

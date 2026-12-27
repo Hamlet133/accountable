@@ -1,0 +1,21 @@
+/* Two short charts, straight on the page, so five rows of the table still show at 1280 by 720 (T8). */
+.monthly { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; min-height: 150px; margin-bottom: 18px; }
+.monthly > section, .monthly.astable { min-width: 0; }
+.monthly.none { min-height: 0; margin-bottom: 26px; }
+.monthly.astable { display: block; }
+.charthead { display: flex; align-items: baseline; gap: 12px; height: 34px; }
+.charthead h2 { font-size: 16px; font-weight: 600; }
+.charthead p { font-size: 14px; color: var(--ink-2); }
+.charthead p .n { margin-right: 4px; color: var(--ink); font-weight: 600; font-size: 15px; }
+.charthead .link { margin-left: auto; }
+.monthname { font-size: 12px; fill: var(--ink-2); dominant-baseline: hanging; }
+.charttip { background: var(--ink); color: var(--on-dark); border-radius: var(--corner); padding: 6px 10px; font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.charttip b { display: block; font-weight: 600; }
+.recharts-surface:focus-visible, .recharts-wrapper:focus-visible { outline: 2px solid var(--cerulean); outline-offset: 2px; border-radius: var(--corner-label); }
+.astable table { font-size: 13px; }
+.astable th, .astable td { height: 36px; padding: 0 4px; font-size: 13px; }
+.astable th:first-child, .astable td:first-child { width: 104px; padding-left: 0; }
+.astable tbody tr { cursor: auto; }
+.astable tbody tr:hover td { background: none; }
+.astable .n { font-size: 12.5px; }
+.astable small { display: block; font-weight: 400; font-size: 12px; line-height: 1; }
