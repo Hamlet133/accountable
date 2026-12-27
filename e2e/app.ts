@@ -145,10 +145,10 @@ export function expectRefused(problems: string[], status = 422, times = 1) {
   for (const line of lines) problems.splice(problems.indexOf(line), 1)
 }
 
-/** For a test that stops the backend: the browser says so too. */
+/** For a test that stops the backend: the browser says so too, in other words when it was stopped during a request. */
 export function expectNotAnswering(problems: string[]) {
   expect(problems.length).toBeGreaterThan(0)
-  expect(problems.filter((problem) => !problem.includes('net::ERR_CONNECTION_REFUSED'))).toEqual([])
+  expect(problems.filter((problem) => !/net::ERR_CONNECTION_(REFUSED|RESET)/.test(problem))).toEqual([])
   problems.length = 0
 }
 
