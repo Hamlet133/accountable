@@ -14,7 +14,7 @@ How to read it:
 ### For the product owner to check
 
 1. **Moving in from a spreadsheet is typing.** The final test is a week of real use with real records, but importing is out of scope. The spec makes adding quick instead (T4, T5). If there are more than about 50 records to bring over, reconsider the import.
-2. **The stage colors bend the brand.** There are six stages and five brand colors, and the brand makes the fifth, Raspberry, the alert color as well. Won would look like a warning. The spec keeps Raspberry for overdue and late only, and gives Won Midnight and Lost Sea Mist (B3). Judge it in the mockups.
+2. **The stage colors bend the brand.** There are six stages and five brand colors, and the brand makes the fifth, Raspberry, the alert color as well. Won would look like a warning. The spec keeps Raspberry for overdue and late only, and gives Won Midnight and Lost Sea Mist (B3). In the chosen look they appear only on the pipeline, as a bar under each stage's name, so none depends on its color alone and Won doesn't weigh the page down.
 3. **The project folder is inside OneDrive.** The course's setup guide advises against that, because syncing can lock or duplicate files while the app runs. The spec keeps the salesperson's data outside the project folder (S1), so their records are safe from it. Moving the project itself before Build is still advisable.
 4. **Late deals aren't listed for being late.** The intent's list holds follow-ups and deals with no next step. A late deal with a next step appears when that step is due, and its lateness is part of the reason shown (N6).
 5. **Undecided: keeping records through updates.** Nothing says yet what happens to real records when a new version changes the database. The product owner will decide later, with the course: Day 3 doesn't cover it, and Week 1 Day 5 brings in database updates with the move to Supabase. U1 to U5 are a proposal, and the MVP doesn't build them. Decide before keeping real records in Accountable.
@@ -51,6 +51,8 @@ Made by the product owner on December 26, 2026:
 - Each follow-up **says what to do**, and marking it done **offers to set the next one**.
 - The dashboard's list is ordered **by date, and value breaks ties**.
 - An organization **can't be deleted while it has deals**.
+- The look is **mockup E**: space, few graphics, and a sunburst of the next steps at the top of the dashboard (Chosen look).
+- **Revenue won and deals won by month move to the Deals page**, off the dashboard.
 
 Three more questions, open in an earlier version of the intent, keep the answers it suggested: a mistaken win or loss is restored (W4), only a follow-up on the deal itself counts as its next step (N1), and clearing sample data keeps the salesperson's own records (S5).
 
@@ -137,32 +139,52 @@ The five sections are always in view in a sidebar on the left, with names as wel
 ### Dashboard
 
 ```
-+-----------+------------------------------------------------------+
-| Accountable  Saturday, December 26              [History & help] |
-|           |                                                      |
-| Dashboard |  What needs doing next              | Open pipeline  |
-| Organiz.  |                                     | $184,500       |
-| Contacts  |  Overdue                            | Expected       |
-| Deals     |   o Send the revised quote  $18,000 | $81,200        |
-| Pipeline  |     Dana Reyes, Website rebuild     |                |
-|           |     Overdue by 3 days               | Sales funnel   |
-|           |  Today                              | (by stage)     |
-|           |   o Call about the start date       |                |
-|           |  No next step                       |                |
-|           |   Bookkeeping retainer      $24,000 |                |
-|           |-------------------------------------+----------------|
-| Sample    |  Revenue won        Deals won       | Recent         |
-| data      |  (line, 12 months)  (bars, 12 mo.)  | activity       |
-+-----------+------------------------------------------------------+
++---------------+--------------------------------------------------------+
+| Accountable   | Saturday, December 26                [History and help]|
+|               | Two things are overdue, and two are due today.         |
+| Dashboard     |                                                        |
+| Organizations |        \    |    /          Do this first              |
+| Contacts      |     o   \   |   /   o       SEND THE                   |
+| Deals         |      '---.-----.---'        REVISED QUOTE              |
+| Pipeline      |    o----(  TODAY  )----O    Dana Reyes at Harbor Lane  |
+|               |      .---'-----'---.        [Mark done] [Change date]  |
+|               |     O   /   |   \   o                                  |
+|               |        /    |    \          2 Call Helen       $38,000 |
+|               |       o     O     o         3 Ask Nina         $32,000 |
+|               |  (sunburst of next steps)   4 Call Priya       $16,500 |
+|               |                                                        |
+|               | No next step  + Monthly bookkeeping   Open pipeline    |
+|               |                                       $266,200         |
+|               |               + Payroll setup         Expected revenue |
+|               |                                       $119,060         |
+|               | Coming up     o Agree the start date                   |
+| Sample data   |                                       Sales funnel     |
+| Clear it      |               o Ask about their setup Recent activity  |
++---------------+--------------------------------------------------------+
 ```
 
-- **F1** The list takes the most space and the strongest type. [default] At 1280 by 720, its first four items are visible without scrolling.
-- **F2** [default] **Revenue won by month** is the line chart, and **deals won by month** is the bar chart. They cover the last 12 months, the current one included and marked as so far, by close date. They're two charts because dollars and counts don't share a scale.
+- **F1** The list takes the most space and the strongest type, with its first item as the largest words on the page (F8). [default] At 1280 by 720, its first four items are visible without scrolling.
+- **F2** The **sunburst** shows the next steps as lines from one center. The shorter the line, the sooner it's due. The bigger the dot at its end, the larger the deal. [default] Its other rules:
+  - A Marigold circle, the sun, is the time up to today. A follow-up due today ends on its edge and an overdue one ends inside it. Thin circles mark one week and two weeks from today.
+  - The scale of days is even. A follow-up more than 7 days overdue, or more than 19 days away, stops at that length.
+  - A dot's area follows the deal's value, compared with the largest open deal. A follow-up with no deal, or a deal with no value yet, gets the smallest dot.
+  - Lines go clockwise from the top, soonest first. After them come the open deals with no next step, as rings without a line.
+  - Overdue dots are Raspberry and the rest are Midnight. The dots of the items beside the sunburst (F8) are numbered from 1, in the order to do them. When a dot is too small for its number, the number sits next to it.
+  - It shows at most 24, the first ones in the list's order (N2), and says so: "Showing the first 24 of 61". With more than that, the lines can't be told apart.
+  - Where dots touch, an edge in the page's color keeps them apart.
+  - Hovering over or focusing on a dot shows what to do, the deal, its value and when it's due. Clicking it opens the deal or contact.
+  - One line under it says how to read it. The list holds everything it shows, so nobody needs the graph to work.
 - **F3** **Open pipeline** is the total value of open deals. **Expected revenue** is each open deal's value times its probability, added up and rounded to the dollar. Both match the pipeline board's.
-- **F4** [default] Hovering over or focusing on a chart shows the exact figure. The same figures can be read as a table.
-- **F5** The **sales funnel** is the visual of the pipeline. It shows the value that reached New, Qualified, Proposal, Negotiation and Won, over all deals. [default] A deal counts at its furthest open stage and every stage before it, so skipped stages still count. A lost deal counts up to the furthest stage it reached, and one added straight into Lost counts at New. Only deals that are won now count at Won.
+- **F4** [default] Hovering over or focusing on a chart shows the exact figure. The monthly charts (T8) can also be read as a table.
+- **F5** The **sales funnel** is the visual of the pipeline. It shows the value that reached New, Qualified, Proposal, Negotiation and Won, over all deals. [default] A deal counts at its furthest open stage and every stage before it, so skipped stages still count. A lost deal counts up to the furthest stage it reached, and one added straight into Lost counts at New. Only deals that are won now count at Won. It's drawn as one thin Midnight bar per stage, with its name and figure.
 - **F6** **Recent activity** shows the latest activities and stage entries, newest first. [default] It shows 8, each opening its record.
 - **F7** If time runs short, F4's table and the finer points of the charts go before anything in N1 to N8.
+- **F8** "Do this first" stands to the right of the sunburst. It holds the first item of the list, whichever group it's in, with everything N4 asks for and its buttons in words. [default] Its other rules:
+  - Under it are the next items that are overdue or due today, up to three, numbered from 2.
+  - Everything else follows below, under the names of its groups. If more than four are overdue or due today, the rest come first there.
+  - No item appears twice. When one is done or gets a later date, the next takes its place.
+  - For a deal with no next step, the button is "Add next step".
+  - With nothing to do, N8's message takes its place, and the sun stands without lines.
 
 ### Tables: Organizations, Contacts and Deals
 
@@ -187,6 +209,8 @@ The five sections are always in view in a sidebar on the left, with names as wel
 | A deal | Its log goes. [default] Its activities go too. If it was won, the message says how much won revenue goes with it. |
 | An activity | It goes. [default] Its follow-up goes with it. |
 
+- **T8** The Deals page also shows **revenue won by month**, as a line chart, and **deals won by month**, as a bar chart. [default] They cover the last 12 months, the current one included and marked as so far, by close date, and searching the table doesn't change them. They're two charts because dollars and counts don't share a scale. They sit side by side above the table, short enough that at 1280 by 720 the table's first five rows are visible without scrolling.
+
 ### Pages for one record
 
 - **R1** An organization's page shows its details, contacts, deals, and one timeline of everything that has happened with any of them.
@@ -201,7 +225,7 @@ The five sections are always in view in a sidebar on the left, with names as wel
 - **P1** Six columns, one per stage. [default] All are visible at 1280 wide without scrolling sideways, and long columns scroll by themselves.
 - **P2** A card shows whether its deal is late or has no next step. [default] It also shows the deal's name, organization, value and close date, and clicking it opens the deal.
 - **P3** Dragging to another column changes the stage. Dragging within a column changes the place. A card stays where it's dropped.
-- **P4** The board shows the total value and expected revenue of open deals. Each open column shows its own. Figures change as the card lands. [default] Every column also shows its number of deals. Won and Lost show their number and value only.
+- **P4** The board shows the total value and expected revenue of open deals. Each open column shows its own. Figures change as the card lands. [default] Every column also shows its number of deals. Won and Lost show their number and value only. These sit in an open heading, with a bar in the stage's color under it.
 - **P5** Each column has a way to add a deal at that stage. [default] A new deal goes to the top of its column.
 - **P6** [default] The stage can also be changed without dragging, from the card and from the deal's page. The card then goes to the top of its new column.
 
@@ -245,7 +269,7 @@ The brand skill (`.claude/skills/brand/SKILL.md`) decides. The dataviz and front
 
 ### Character
 
-[default] A calm, well-kept desk: white panels on a pale page, dark ink, and color only where it says something. The boldness goes in one place, the list of what needs doing next. Everything around it stays quiet.
+Space first. Bauhaus here means one plain graphic, large type, a strict grid, flat color and room around everything, inside the brand. Mockup E in `docs/mockups/` shows it (Chosen look). There are no decorative shapes. [default] The boldness goes in one place, the sunburst and the first task beside it, and everything else stays quiet.
 
 ### Brand rules for this product
 
@@ -253,6 +277,7 @@ The brand skill (`.claude/skills/brand/SKILL.md`) decides. The dataviz and front
   - Instrument Sans: headings and body.
   - JetBrains Mono: numbers. [default] That means money, counts, percentages and dates in tables, charts and figures. Numbers inside a sentence stay in the sentence's font.
   - Instrument Serif: the accent. [default] One line per screen at most, for the dashboard's summary ("Three things are overdue") and the welcome on an empty screen.
+  - The sizes are mockup E's. [default] The first task's name is 50 to 64 px, depending on the window's width. The dashboard's summary is 36 px, the main figures 30 px, other tasks' names 17 px and headings 16 px. Nothing is under 12 px.
 - **B2** Text is Midnight. [default] Colored text, lines and small shapes on white or on the page use these darker steps, measured against the page background:
 
 | Color | Brand | Lines and small shapes (3:1) | Small text (4.5:1) |
@@ -263,18 +288,19 @@ The brand skill (`.claude/skills/brand/SKILL.md`) decides. The dataviz and front
 | Cerulean | `#118AB2` | `#118AB2` | `#0F7799` |
 | Raspberry | `#EF476F` | `#EF476F` | `#D91342` |
 
-- **B3** [default] Stage colors, the same everywhere:
+- **B3** [default] Stage colors, the same everywhere they're used:
 
 | New | Qualified | Proposal | Negotiation | Won | Lost |
 |---|---|---|---|---|---|
 | Sea Green | Marigold | Coral | Cerulean | Midnight | Sea Mist |
 
   - [default] A stage's name is always beside its color. Marigold and Coral are close enough to be mistaken for each other, and large pale fills need a label and a figure.
+  - [default] The dashboard doesn't use stage colors, so its Marigold sun can't be read as Qualified.
   - [default] Figures about won deals use Won's color.
   - [default] Raspberry means overdue or late, and nothing else.
-- **B4** Main buttons are Sea Green with Midnight text. [default] Small white text on Raspberry or Cerulean uses the darker steps, `#D91342` and `#0F7799`.
+- **B4** Main buttons are Sea Green with Midnight text. [default] "Mark done" on the dashboard is Midnight with white text, so the sunburst keeps the color. Small white text on Raspberry or Cerulean uses the darker steps, `#D91342` and `#0F7799`.
 - **B5** [default] Late and overdue use a small filled label with words ("5 days late"). No next step uses plain words and an outline icon, with no color. Color is never the only sign.
-- **B6** Panels and cards are rounded, white and without outlines, on `#F0F4F5`. No border on one edge of a panel, no line across the top of a page, and no gradients as decoration.
+- **B6** Panels and cards are rounded, white and without outlines, on `#F0F4F5`. The sidebar is Midnight. The dashboard has no panels: its parts sit straight on the page, with space between them. No border on one edge of a panel, no line across the top of a page, and no gradients as decoration. [default] Every corner is 8 px, except labels, which are 4 px. Bars in charts have square ends.
 - **B7** Money shows its currency everywhere, chart axes included: "$12,400", or "$40k" on an axis. [default] Dates read "Dec 28", with the year when it isn't this one.
 
 ### Words
@@ -295,7 +321,7 @@ Plain business English, short labels, sentence case, no exclamation marks. [defa
 `docs/TECH_STACK.md` decides the technology, and wins if this section disagrees with it. `docs/plan.md` decides the files and the code. These are the limits both work within.
 
 - **K1** There are two halves: a TypeScript frontend in `frontend/`, using React and Vite, and a Python 3.12 backend in `backend/`, using FastAPI and uv. They meet only at the backend's JSON API, and only the backend touches the database.
-- **K2** [default] Every rule lives in the backend, once: what's late, what has no next step, the list's groups, order and reasons, probabilities, totals, the funnel, and what winning or losing changes. The screens show its answers and never work them out again.
+- **K2** [default] Every rule lives in the backend, once: what's late, what has no next step, the list's groups, order, reasons and days until due, probabilities, totals, the funnel, and what winning or losing changes. The screens show its answers and never work them out again.
 - **K3** [default] Each rule can be run and tested by itself, with a given date and given records, without opening a screen.
 - **K4** [default] A change that touches several records happens completely or not at all. Winning a deal saves its stage, close date, contact and stage entry together.
 - **K5** Data is kept in a SQLite file through SQLAlchemy Core, with no raw SQL. [default] Nothing relies on a feature only SQLite has, because Supabase comes later. Where the database is kept is a setting, which the tests use too.
@@ -307,7 +333,7 @@ Plain business English, short labels, sentence case, no exclamation marks. [defa
 
 - [free] Which libraries, within K6.
 - [free] The names and shape of the API. The plan writes them down, so both halves agree.
-- [free] How the dashboard is laid out beyond the sketch, and how the funnel is drawn, within F1 and F5.
+- [free] How the screens that have no mockup are laid out, in the same style as mockup E.
 - [free] Whether forms open in a panel, a window or a page of their own.
 - [free] Icons, spacing, shadows and movement, within the brand and Q1.
 - [free] The exact words of help, messages and empty screens, within Words.
@@ -331,9 +357,9 @@ Everything the intent lists as out of scope stays out. [default] Also out: a sea
 | 7. Pipeline | P1 to P6, D6, T6 | Browser tests that really drag |
 | 8. Won and lost | W1 to W6 | Tests, with a mistaken win undone |
 | 9. Timelines and log | A1 to A4, R4, H3 | Tests |
-| 10. Dashboard figures | F2 to F6 | Tests that compare them with known records |
+| 10. Dashboard and Deals figures | F2 to F6, T8 | Tests that compare them with known records, the length of a line and the size of a dot included |
 | 11. Help | H1, H2 | Browser test on every screen |
-| 12. Look | B1 to B7 | Screenshots compared with the chosen mockup |
+| 12. Look | B1 to B7 | Screenshots compared with mockup E |
 | 13. Used end to end | All | A person goes through everything, with the browser's console open |
 
 ### Everything else
@@ -352,9 +378,24 @@ Everything the intent lists as out of scope stays out. [default] Also out: a sea
 
 ## Chosen look
 
-To be filled in after comparing the mockups in `docs/mockups/`. They need to answer:
+**Mockup E, Sun**, is the reference for the build: `docs/mockups/e-sun-dashboard.html` and `e-sun-pipeline.html`, each with a screenshot beside it. The product owner chose it on December 26, 2026, out of six. Where it disagrees with a rule in this spec, the rule wins.
 
-- Can someone who has never seen it say what to do first, and why, within ten seconds?
-- Do the stage colors (B3) work, or does Won look too heavy?
-- Do six columns fit at 1280 wide and stay readable?
-- Is it visually stunning, or only tidy?
+How it came about:
+
+| Mockup | What stayed in E |
+|---|---|
+| A, Desk | The type, the two figures, the narrow funnel and the recent activity on the right, and the group names at the side of the list |
+| B, First thing | The dark sidebar, and the first task set far larger than the rest |
+| C, Ledger | Nothing |
+| D, Bauhaus: B with parts of A, and a shape for each stage | The tighter corners. The shapes were dropped as decoration, and the monthly charts moved to the Deals page (T8). |
+| F, Horizon: a half sun inside B's green panel, by stage | Nothing. It was made beside E, as the other answer to the same request. |
+
+What the mockups had to answer:
+
+- **Is what needs doing next the first thing seen?** To be shown by the ten-second test (criterion 2), which needs someone who has never seen it. At 1280 by 720 the first four items are visible, as F1 asks.
+- **Do the stage colors work?** Yes, as bars on the pipeline. Won no longer weighs more than the rest.
+- **Do six columns fit at 1280 wide?** Yes, without scrolling sideways. Longer deal names, and some dates, take a second line.
+- **Is it visually stunning, or only tidy?** The product owner loves it.
+- **Does the sunburst hold up on a busy day?** Up to a point. Tried with more records than the sample data has, 24 lines can still be read, with a few dots touching, and 50 can't. That's where F2's limit comes from.
+
+The Deals page has no mockup yet, and it now holds the two monthly charts (T8).

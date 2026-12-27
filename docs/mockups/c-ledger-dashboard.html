@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup C, Ledger: dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+body{display:grid;grid-template-columns:200px 1fr}
+aside{padding:16px 0 16px 16px;height:100vh;position:sticky;top:0}
+aside{display:flex;flex-direction:column}.brandname{font-weight:700;font-size:18px;letter-spacing:-.02em;padding:12px 12px 22px}
+nav a{height:38px;padding:0 12px;border-radius:8px;font-weight:500}nav a[aria-current]{background:var(--ink);color:#fff}
+.sample{margin-top:auto;padding:0 12px 8px;font-size:13px;color:var(--ink-2)}.sample .link{font-size:13px;color:var(--ink)}
+main{padding:20px 24px 40px 20px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}h1{font-size:26px;font-weight:650;letter-spacing:-.03em}
+header .serif{font-size:22px;margin-left:20px;margin-right:auto;padding-top:3px}
+.panel{border-radius:12px}
+.sheet{padding:6px 8px 12px}
+table.list{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+.list th{font-size:13px;font-weight:500;color:var(--ink-2);text-align:left;padding:8px 10px}
+.list td{padding:0 10px;height:50px;white-space:nowrap;border-top:1px solid var(--hair)}.list td.todo{font-weight:600;white-space:normal;line-height:1.25}
+.list tr.g td{height:32px;background:var(--page);border:0;font-weight:600;font-size:14px}.list tr.g td:first-child{border-radius:8px 0 0 8px}.list tr.g td:last-child{border-radius:0 8px 8px 0}
+.list tr.g+tr td{border-top:0}.list .r{text-align:right}.list .tickc{width:44px;padding-right:0}.list .warn{display:block;font-size:13px;line-height:1.2}
+.list .hot td{height:54px}.list .hot .todo{font-size:17px}
+.list small{display:block;font-size:13px;color:var(--ink-2);line-height:1.3}.list .stage{display:flex;align-items:center;gap:7px}
+.list .link.add{font-size:13px}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.low{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-top:12px}.low .panel{padding:18px 20px}.low h3{font-size:15px;font-weight:600}
+table.pipe{width:100%;border-collapse:collapse;margin-top:10px}.pipe td{height:38px;border-top:1px solid var(--hair)}.pipe tr:first-child td{border:0}.pipe td:first-child{width:112px}.pipe td:last-child{text-align:right;width:92px}
+.pipe i{display:block;height:22px;border-radius:0 4px 4px 0}
+.totals{display:flex;gap:36px;margin-top:14px}.totals .n{display:block;font-size:26px;font-weight:600;letter-spacing:-.05em}
+.acts .act{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+</style>
+</head>
+<body>
+<script src="shared/mock.js"></script>
+<script>
+document.write(sidebar('c-ledger','Dashboard')+`<main>
+<header><h1>What needs doing next</h1><p class="serif">${summary()}</p>${helpBtn()}</header>
+<section class="panel sheet"><table class="list"><thead><tr><th></th><th>What to do</th><th>Why now</th><th>Who</th><th>Deal</th><th class="r">Value</th><th></th></tr></thead><tbody>
+${groups.map(([g,items],k)=>`<tr class="g"><td></td><td colspan="6">${g} <span class="n quiet">${items.length}</span></td></tr>${items.map(i=>`<tr class="${k<2?'hot':''}"><td class="tickc">${tick(i)}</td><td class="todo">${i.none?'Plan a next step':i.todo}</td><td>${reason(i)}</td><td>${i.who}<small>${i.org}</small></td><td>${i.deal?`<span>${i.deal.name}</span><small class="stage"><i class="swatch" style="background:${color(i.deal.stage)}"></i>${i.deal.stage}</small>`:''}</td><td class="r n">${i.deal?money(i.deal.value):''}</td><td>${i.none?`<button class="iconbtn" aria-label="Open ${i.todo}">${icon('move')}</button>`:dateBtn(i)}</td></tr>`).join('')}`).join('')}
+</tbody></table><button class="link" style="margin:12px 0 4px 54px">Show ${later} later</button></section>
+<div class="low"><section class="panel"><h3>Sales funnel</h3><p class="quiet" style="font-size:13px">Value that reached each stage</p><table class="pipe">${funnel.map(f=>`<tr><td>${f.stage}</td><td><i style="width:${f.value/funnel[0].value*100}%;background:${color(f.stage)}"></i></td><td class="n">${money(f.value)}</td></tr>`).join('')}</table><div class="totals"><div>Open pipeline<span class="n">${money(totals.open)}</span></div><div>Expected revenue<span class="n">${money(totals.expected)}</span></div></div></section>
+<section class="panel" id="revenue" data-h="250"></section>
+<section class="panel"><h3>Recent activity</h3><div class="acts">${recent(8)}</div></section>
+<section class="panel" id="count" data-h="250"></section></div></main>`);
+charts();
+</script>
+</body>
+</html>

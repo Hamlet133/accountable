@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A, Desk: dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+body{display:grid;grid-template-columns:196px 1fr}
+aside{padding:28px 12px 24px 20px;display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+.brandname{font-weight:700;font-size:19px;letter-spacing:-.02em;padding:0 12px 24px}
+nav a{height:42px;padding:0 12px;border-radius:12px;font-weight:500;margin-bottom:2px}nav a[aria-current]{background:#fff;font-weight:600}
+.sample{margin-top:auto;padding:0 12px;font-size:13px;color:var(--ink-2)}.sample .link{font-size:13px;color:var(--ink)}
+main{padding:24px 28px 40px 16px}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+header .serif{font-size:36px;line-height:1.1;letter-spacing:-.01em}
+.top{display:grid;grid-template-columns:1fr 304px;gap:16px}
+.list{padding:20px 24px 16px}.list h2{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-bottom:6px}
+.group{display:grid;grid-template-columns:112px 1fr;padding:6px 0}
+.group>h3{font-size:15px;font-weight:600;padding-top:9px}
+.group li{display:grid;grid-template-columns:32px 1fr auto 28px;column-gap:10px;padding:8px 0;align-items:start}
+.group strong{font-weight:600;font-size:17px;line-height:1.35;display:block}.group .hot strong{font-size:19px}
+.group .meta{font-size:14px;color:var(--ink-2)}.group .why{font-size:14px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.group .n.v{font-size:15px;padding-top:3px}.group .tick{margin-top:1px}.group .iconbtn{width:28px;height:28px}
+.more{margin:8px 0 6px 154px}
+.side{display:grid;gap:16px;grid-template-rows:auto auto 1fr}.side .panel{padding:20px}
+.fig+.fig{margin-top:14px}.fig .n{display:block;font-size:30px;font-weight:600;letter-spacing:-.05em;line-height:1.2}
+.side h3,.bottom h3{font-size:16px;font-weight:600}
+.fun{margin-top:14px;display:grid;gap:11px}.fun div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.fun i{display:block;height:18px;border-radius:0 4px 4px 0}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.bottom .panel{padding:20px}
+</style>
+</head>
+<body>
+<script src="shared/mock.js"></script>
+<script>
+document.write(sidebar('a-desk','Dashboard')+`<main>
+<header><div><p class="quiet">Saturday, December 26</p><h1 class="serif">${summary()}</h1></div>${helpBtn()}</header>
+<div class="top"><section class="panel list"><h2>What needs doing next</h2>
+${groups.map(([g,items],k)=>`<div class="group"><h3>${g}</h3><ul>${items.map(i=>`<li class="${k<2?'hot':''}">${tick(i)}<div><strong>${i.todo}</strong><p class="meta">${i.who}, ${i.org}${i.none||!i.deal?'':'. '+i.deal.name}</p><p class="why">${reason(i)}${i.none?dateBtn(i):''}</p></div><span class="n v">${i.deal?money(i.deal.value):''}</span>${i.none?'<span></span>':dateBtn(i)}</li>`).join('')}</ul></div>`).join('')}
+<button class="link more">Show ${later} later</button></section>
+<div class="side"><section class="panel"><div class="fig"><p class="quiet">Open pipeline</p><span class="n">${money(totals.open)}</span></div><div class="fig"><p class="quiet">Expected revenue</p><span class="n">${money(totals.expected)}</span></div></section>
+<section class="panel"><h3>Sales funnel</h3><p class="quiet" style="font-size:13px">Value that reached each stage</p><div class="fun">${funnel.map(f=>`<section><div><span>${f.stage}</span><span class="n">${money(f.value)}</span></div><i style="width:${f.value/funnel[0].value*100}%;background:${color(f.stage)}"></i></section>`).join('')}</div></section>
+<section class="panel"><h3>Recent activity</h3>${recent(8)}</section></div></div>
+<div class="bottom"><section class="panel" id="revenue"></section><section class="panel" id="count"></section></div></main>`);
+charts();
+</script>
+</body>
+</html>

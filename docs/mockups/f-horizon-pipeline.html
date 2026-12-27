@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup F, Horizon: pipeline</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* Layout from B, type sizes from A, no shapes. */
+:root{--r:8px}
+.btn,.iconbtn{border-radius:var(--r)}.label{border-radius:4px}
+body{display:grid;grid-template-columns:204px minmax(0,1fr);height:100vh;overflow:hidden}
+aside{background:var(--ink);color:var(--mist);padding:28px 14px 24px;display:flex;flex-direction:column}
+.brandname{font-weight:700;font-size:19px;letter-spacing:-.02em;padding:0 12px 26px;color:#fff}
+nav a{height:44px;padding:0 12px;border-radius:var(--r);font-weight:500;margin-bottom:4px}nav a[aria-current]{background:var(--green);color:var(--ink);font-weight:600}
+.sample{margin-top:auto;padding:0 12px;font-size:13px}.sample .link{font-size:13px;color:#fff}
+main{padding:20px 24px 0;display:flex;flex-direction:column;min-height:0}
+header{display:flex;align-items:center;gap:32px;margin-bottom:18px}h1{font-size:28px;letter-spacing:-.03em;font-weight:650}
+header p{font-size:14px;color:var(--ink-2)}header p .n{display:block;color:var(--ink);font-size:19px;font-weight:600}header .right{margin-left:auto;display:flex;gap:10px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0}
+.head{background:var(--c);color:var(--t);border-radius:var(--r);padding:12px 10px 12px 14px;height:104px;position:relative;margin-bottom:8px;overflow:hidden}
+.head h2{font-size:16px;font-weight:600;line-height:1.2}.head h2 .n{font-weight:400}.head b{display:block;font-size:19px;font-weight:600;letter-spacing:-.05em;margin-top:11px;line-height:1.2}.head small{font-size:13px;white-space:nowrap}
+.head>button{position:absolute;right:6px;top:6px;color:inherit}.head>button:hover{background:#ffffff40;color:inherit}
+.cards{flex:1;padding:0 0 20px}
+.card{border-radius:var(--r);padding:12px;margin-bottom:6px}.card strong{display:block;font-weight:600;line-height:1.3}.card .org{display:block;font-size:13px;color:var(--ink-2);margin:2px 0 8px}
+.card .row{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:6px;font-size:14px}.card .label,.card .nostep{margin-top:8px}
+</style>
+</head>
+<body>
+<script src="shared/mock.js"></script>
+<script>
+document.write(sidebar('f-horizon','Pipeline')+`<main><header><h1>Pipeline</h1><p>Open pipeline<span class="n">${money(totals.open)}</span></p><p>Expected revenue<span class="n">${money(totals.expected)}</span></p><div class="right"><button class="btn primary">${icon('plus')}Add deal</button>${helpBtn()}</div></header>
+<div class="board">${STAGES.map(s=>{const c=byStage(s),white=s==='Won'||s==='Negotiation',bg=s==='Negotiation'?'#0F7799':color(s);return `<section class="col"><div class="head" style="--c:${bg};--t:${white?'#fff':'var(--ink)'}"><h2>${s} <span class="n">${c.length}</span></h2><b class="n">${money(sum(c,d=>d.value))}</b>${s==='Won'||s==='Lost'?'':`<small>Expected <span class="n">${money(Math.round(sum(c,expected)))}</span></small>`}<button class="iconbtn" aria-label="Add a deal at ${s}">${icon('plus')}</button></div><ul class="cards">${cardsFor(s)}</ul></section>`}).join('')}</div></main>`);
+</script>
+</body>
+</html>
