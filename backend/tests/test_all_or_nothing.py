@@ -1,11 +1,14 @@
 """K4: a change that touches several records happens completely or not at all. And changes sent together are all kept."""
 
 from concurrent.futures import ThreadPoolExecutor
+from time import sleep
 
 import pytest
 from conftest import Api, day
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import event, select, update
+
+from app.tables import deals
 
 
 class Break(Exception):
@@ -85,8 +88,20 @@ def test_eighty_changes_sent_eight_at_a_time_are_all_kept(api):
     column = api.get("pipeline")["columns"][0]
     assert sorted(card["value"] for card in column["cards"]) == list(range(80))
     with api.database.read() as conn:
-        from sqlalchemy import select
-
-        from app.tables import deals
-
         assert sorted(conn.execute(select(deals.c.position)).scalars()) == list(range(80))
+
+
+def test_changes_that_read_first_take_turns(api):
+    """Adding starts with a write, and SQLite makes those queue by itself. A change that reads before it writes is
+    the dangerous kind: two can read the same old value, and one of them is lost without an error."""
+    deal = api.deal("Counted", api.organization(), value=0)
+
+    def add_one(_):
+        with api.database.change() as conn:
+            value = conn.execute(select(deals.c.value).where(deals.c.id == deal)).scalar_one()
+            sleep(0.002)  # Long enough for another change to read the same value, if it could.
+            conn.execute(update(deals).where(deals.c.id == deal).values(value=value + 1))
+
+    with ThreadPoolExecutor(8) as together:
+        list(together.map(add_one, range(80)))
+    assert api.get(f"deals/{deal}")["value"] == 80

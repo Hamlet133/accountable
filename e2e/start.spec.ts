@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdtempSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { expect, freePort, temporaryDatabase, test } from './app'
+import { allowForStarting, expect, freePort, STARTING, temporaryDatabase, test } from './app'
 import { root, stopTree } from '../scripts/shared.mjs'
 
 let dev: ChildProcess
@@ -12,6 +12,7 @@ let database = ''
 let cache = ''
 
 test.beforeAll(async () => {
+  allowForStarting()
   const [backend, web] = [await freePort(), await freePort()]
   database = temporaryDatabase()
   cache = mkdtempSync(join(tmpdir(), 'accountable-vite-'))
@@ -21,7 +22,7 @@ test.beforeAll(async () => {
   })
   dev.stdout!.on('data', (data) => (output += data))
   dev.stderr!.on('data', (data) => (output += data))
-  await expect.poll(() => output, { timeout: 40_000 }).toContain('Accountable is running')
+  await expect.poll(() => output, { timeout: STARTING }).toContain('Accountable is running')
   address = output.match(/Open (http:\S+)/)![1]
 })
 

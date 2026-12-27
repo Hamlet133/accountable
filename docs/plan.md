@@ -282,7 +282,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 
 ## 4. Proof
 
-`npm test` runs everything in the first three tables, plus type checking. Each end-to-end test file starts its own backend, on a free port with a temporary database, so files can run side by side and never touch real data. The three kinds don't depend on each other, so they run at the same time, except `test_speed.py` and `speed.spec.ts`, which run alone at the end so the others don't slow them down.
+`npm test` runs everything in the first three tables, plus type checking. Each end-to-end test file starts its own backend, on a free port with a temporary database, so files can run side by side and never touch real data. The backend's and the frontend's tests run at the same time. The browser tests come after them, because everything at once overloads a laptop and takes longer. `test_speed.py` and `speed.spec.ts` run last, each alone, so nothing slows them down. The run ends with a table of what passed and failed.
 
 ### Backend: `backend/tests/`
 
@@ -296,7 +296,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | `test_timeline.py` | Order, what appears on each page, and no way to edit a stage entry (A1 to A4, R1 to R4, H3) |
 | `test_sample.py` | S3 and S4 for every day of two years; clearing keeps the salesperson's own records and what they need; cleared stays clear (S5, S6, G7) |
 | `test_seed_and_copies.py` | Asks first, `--yes`, a copy every time, none overwritten, a copy can be brought back, refuses while the app runs (S7, S8) |
-| `test_all_or_nothing.py` | A failure in the middle of each change that touches several records leaves nothing changed (K4). Eighty changes sent eight at a time are all kept. |
+| `test_all_or_nothing.py` | A failure in the middle of each change that touches several records leaves nothing changed (K4). Eighty changes sent eight at a time are all kept, also when each one reads before it writes. |
 | `test_guard.py` | Other hosts and other websites are refused, and the app listens only on this computer (Q4) |
 | `test_speed.py` | Every answer with 500 organizations, 1,000 contacts, 500 deals and 5,000 activities (Q2) |
 

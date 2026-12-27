@@ -39,6 +39,11 @@ export const dayWords = (offset: number) => {
 
 type Answer = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/** A busy computer can take half a minute to start a program. That isn't a fault in Accountable, so tests wait for it,
+ *  on top of the time they have for themselves. */
+export const STARTING = 60_000
+export const allowForStarting = () => test.setTimeout(test.info().timeout + STARTING)
+
 export class App {
   database = ''
   address = ''
@@ -46,6 +51,7 @@ export class App {
   private backend?: ChildProcess
 
   async start() {
+    allowForStarting()
     const port = this.address ? Number(new URL(this.address).port) : await freePort()
     this.address = `http://127.0.0.1:${port}`
     let output = ''
@@ -54,9 +60,14 @@ export class App {
       env: { ...process.env, ...this.env, PYTHONPATH: join(root, 'backend'), ACCOUNTABLE_DB: this.database, ACCOUNTABLE_PORT: String(port) },
     })
     this.backend.stderr!.on('data', (data) => (output += data))
-    await expect
-      .poll(async () => { try { return (await fetch(`${this.address}/api/health`)).status } catch { return output } }, { timeout: 20_000 })
-      .toBe(200)
+    const answers = async () => { try { return (await fetch(`${this.address}/api/health`)).ok } catch { return false } }
+    const until = Date.now() + STARTING
+    while (!(await answers())) {
+      // One that has stopped will never answer, so there's no point in waiting for it.
+      if (this.backend.exitCode !== null) throw new Error(`The backend stopped while starting:\n${output}`)
+      if (Date.now() > until) throw new Error(`The backend didn't answer within ${STARTING / 1000} seconds.\n${output}`)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
   }
 
   async stop() {
