@@ -67,7 +67,7 @@ def build(today: date) -> dict:
         _, organization, contact, _, close, path, _, _ = DEALS[number]
         stage, adding = path[place][0], place == 0
         now = state.get(number) or moves.Deal(None, 0, None, contact_ids[contact], ORGANIZATIONS[organization][0])
-        outcome = moves.decide(now, stage, day(offset), logs[number], people, typed_close_date=day(close) if adding else None)
+        outcome = moves.decide(now, stage, day(offset), logs[number], people, typed_close_date=day(close) if adding else moves.SAME)
         for person in outcome.contacts:
             people[person.id] = person
         state[number] = replace(now, stage=outcome.stage, probability=outcome.probability, close_date=outcome.close_date)

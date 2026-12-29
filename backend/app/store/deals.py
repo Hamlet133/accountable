@@ -271,7 +271,7 @@ def edit(conn: Connection, id: int, fields: dict, stage: str, probability: int |
     conn.execute(update(deals).where(deals.c.id == id).values(**fields))
     if stage != row.stage:
         # G5: the same move as on the board. A close date or a probability typed in the same form is kept.
-        typed = close_date if close_date != row.close_date else None
+        typed = close_date if close_date != row.close_date else moves.SAME
         outcome = moves.decide(deal, stage, today, entries, people, typed_close_date=typed, typed_probability=probability, contact_id=contact_id)
         return _save(conn, id, row.stage, outcome, TOP, today)
     moves.check_close_date(stage, close_date, today)
@@ -299,4 +299,5 @@ def remove(conn: Connection, id: int) -> None:
     conn.execute(delete(deals).where(deals.c.id == id))
     number_again(conn, column(conn, row.stage))
     if row.stage == stages.WON:
+        # The sale did happen, so they stay a customer whatever becomes of their other deals (G12).
         log.forget_wins(conn, [row.main_contact_id])

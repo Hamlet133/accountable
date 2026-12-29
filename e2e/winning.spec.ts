@@ -88,6 +88,7 @@ test("a stage changed in the deal's form is the same move, and a date typed with
   await form.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(message(page)).toContainText('Won.')
   await expect(message(page).getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expect(message(page).getByLabel('What to do next')).toHaveValue('Agree the first step with Harbor Lane')
   expect(await app.get(`deals/${ids.other}`)).toMatchObject({ stage: 'Won', close_date: day(-6), probability: 100 })
 })
 

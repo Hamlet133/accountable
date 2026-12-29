@@ -89,8 +89,8 @@ export function DealForm({ record, organization, contact, stage = 'New', onClose
               </div>
             )}
             <div className="pair">
-              {/* A deal takes its new stage's probability, so one typed for the last stage is cleared (D6). */}
-              <Select form={form} name="stage" label="Stage" onPick={(stage) => form.change({ stage, probability: '' })}>{stages?.map((one) => <option key={one.name}>{one.name}</option>) ?? <option>{values.stage}</option>}</Select>
+              {/* A deal takes its new stage's probability, so one typed for the last stage is cleared. Back at the stage it has, it gets its own again (D6). */}
+              <Select form={form} name="stage" label="Stage" onPick={(stage) => form.change({ stage, probability: stage === record?.stage ? start.probability : '' })}>{stages?.map((one) => <option key={one.name}>{one.name}</option>) ?? <option>{values.stage}</option>}</Select>
               <Input form={form} name="value" label="Value" money placeholder="No value yet" />
             </div>
             <div className="pair">

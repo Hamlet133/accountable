@@ -110,9 +110,10 @@ export function Select<Values>({ form, name, label, hint, problem, children, onP
   )
 }
 
-/** "18,000" and "$18,000" mean 18000. Anything else goes to the backend as typed, which says what's wrong with it. */
+/** "18,000", "$18,000" and "18 000" mean 18000. Anything else, such as "18000,50", goes to the backend as typed, which
+ * says what's wrong with it: a comma only counts as thousands with three digits after it (D4). */
 export function whole(text: string): number | string | null {
-  const plain = text.replace(/[$,%\s]/g, '')
-  if (!plain) return text.trim() ? text : null
-  return /^\d+$/.test(plain) ? Number(plain) : text
+  if (!text.trim()) return null
+  const plain = text.trim().replace(/^\$\s*|\s*%$/g, '')
+  return /^(\d+|\d{1,3}(,\d{3})+|\d{1,3}(\s\d{3})+)$/.test(plain) ? Number(plain.replace(/\D/g, '')) : text
 }

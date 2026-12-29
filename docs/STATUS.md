@@ -32,11 +32,12 @@ To bring a copy back:
 - **Mockups:** six looks are in `docs/mockups/`. **E (Sun) is chosen**, and the app follows it. The others are kept for comparison.
 - **Build:** the dashboard, organizations, contacts, deals and pipeline, with a page for each record, timelines, the monthly charts, help, a deal's history, and sample data that can be cleared and reset. `docs/plan.md` says where everything is, and which test proves which rule.
 - **Look:** the dashboard and the pipeline were measured against mockup E at 1440 and 1280 wide, on the same date, and what differed was fixed. What still differs follows a rule: "Help" on screens with no history (G8), in the same place on every screen (H1).
+- **Review:** the branch was reviewed against `docs/REVIEW.md` on December 29, 2026. Its 8 Important findings and one nit are fixed, each with a test. The product owner settled two rules on the way: a win offers a next step whatever its close date (G5), and a deleted sale still counts for its contact (G12).
 - **Checked on Windows only.** Mac and Linux are checked when someone has one to hand.
 
 ## Next
 
 1. Someone who has never seen Accountable takes the ten-second test on the dashboard (criterion 2).
 2. The product owner compares the app with mockup E (criterion 12), and goes through everything with the browser's console open (criterion 13).
-3. A fresh session reviews the branch against `docs/REVIEW.md`, and its Important findings are fixed before the merge.
+3. The branch is merged into `main`.
 4. The product owner decides U1 to U5, before keeping real records.

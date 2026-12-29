@@ -13,7 +13,9 @@ export const lineLength = (days: number) => SIZE.today + SIZE.day * Math.max(MOS
 
 /** A dot's area follows the value, compared with the largest open deal. Nothing is drawn beyond the largest size (G6). */
 export function dotRadius(value: number | null, largest: number): number {
-  if (!value || !largest) return SIZE.smallest
+  if (!value) return SIZE.smallest
+  // No open deal has a value, so this one is larger than all of them.
+  if (!largest) return SIZE.largest
   return Math.max(SIZE.smallest, SIZE.largest * Math.sqrt(Math.min(1, value / largest)))
 }
 

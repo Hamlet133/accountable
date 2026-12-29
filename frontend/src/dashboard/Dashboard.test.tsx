@@ -1,12 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Dashboard, NextItem } from '../api/types'
 import { answer, nextItem, show } from '../test-tools'
-import { Sections } from './Dashboard'
+import { Dashboard as Screen, Sections } from './Dashboard'
 import { held, keyOf } from './hold'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 
 const STAGES = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won'] as const
 
@@ -25,6 +25,19 @@ test('nothing to do says so, and shows the next follow-up that comes up', () => 
   expect(screen.getByRole('link', { name: 'Send a card' })).toHaveAttribute('href', `/deals/${upcoming.deal_id}`)
   expect(screen.getByText(/Due Jan 15, 2027/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Mark done' })).toBeNull()
+})
+
+test('left open past midnight, the date moves on even when nothing else on the page does (Q5)', async () => {
+  vi.useFakeTimers({ now: new Date(2027, 2, 10, 23, 59) })
+  const recent = [{ kind: 'stage', id: 1, title: 'Added at New', day: '2027-03-10', about: { kind: 'deals', id: 1, name: 'Website', organization: null } }] as unknown as Dashboard['recent']
+  answer({ 'GET dashboard': dashboard({ recent }) })
+  const { container } = show(<Screen />)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(screen.getByText('Wednesday, March 10')).toBeVisible()
+  expect(container.querySelector('.recent')).toHaveTextContent('Today')
+  await act(() => vi.advanceTimersByTimeAsync(120_000))
+  expect(screen.getByText('Thursday, March 11')).toBeVisible()
+  expect(container.querySelector('.recent')).toHaveTextContent('Mar 10')
 })
 
 test('nothing to do and nothing planned', () => {

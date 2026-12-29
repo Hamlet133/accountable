@@ -106,7 +106,7 @@ test('searching and sorting', async ({ page }) => {
   await expect(names(page)).toHaveText(['Care plan', 'Website rebuild'])
 })
 
-test('editing keeps the rest of the record', async ({ page }) => {
+test('editing keeps the rest of the record', async ({ page, problems }) => {
   await open(page, app, '/deals')
   await page.getByRole('button', { name: 'Edit Website rebuild' }).click()
   await expect(panel(page).getByLabel('Value')).toHaveValue('18,000')
@@ -115,6 +115,22 @@ test('editing keeps the rest of the record', async ({ page }) => {
   await save(page, 'Save')
   await expect(message(page)).toContainText('Saved.')
   await expect(row(page, 'Website rebuild')).toContainText('$21,500')
+  await expect(row(page, 'Website rebuild')).toContainText('65%')
+  // Another stage and back again is no change, so the probability set by hand stays (D6).
+  await page.getByRole('button', { name: 'Edit Website rebuild' }).click()
+  await panel(page).getByLabel('Stage').selectOption('New')
+  await expect(panel(page).getByLabel('Probability')).toHaveValue('')
+  await panel(page).getByLabel('Stage').selectOption('Proposal')
+  await expect(panel(page).getByLabel('Probability')).toHaveValue('65')
+  // A decimal comma is refused, not read as thousands (D4).
+  await panel(page).getByLabel('Value').fill('18000,50')
+  await save(page, 'Save')
+  await expect(panel(page).getByText(/^Enter whole dollars/).first()).toBeVisible()
+  await expect(panel(page).getByLabel('Value')).toHaveValue('18000,50')
+  expectRefused(problems)
+  await panel(page).getByLabel('Value').fill('21,500')
+  await save(page, 'Save')
+  await expect(panel(page)).toHaveCount(0)
   await expect(row(page, 'Website rebuild')).toContainText('65%')
   await page.getByRole('button', { name: 'Edit Website rebuild' }).click()
   await panel(page).getByLabel('Stage').selectOption('Negotiation')

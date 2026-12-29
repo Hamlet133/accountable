@@ -28,7 +28,11 @@ test("a dot's area follows the deal's value", () => {
 test('no deal, no value and tiny deals get the smallest dot, and nothing is larger than the largest', () => {
   for (const value of [null, 0, 1]) expect(dotRadius(value, 40_000)).toBe(SIZE.smallest)
   expect(dotRadius(90_000, 40_000)).toBe(SIZE.largest)
-  expect(dotRadius(500, 0)).toBe(SIZE.smallest)
+})
+
+test('with no value among the open deals, a won deal is larger than all of them (G6)', () => {
+  expect(dotRadius(500, 0)).toBe(SIZE.largest)
+  for (const value of [null, 0]) expect(dotRadius(value, 0)).toBe(SIZE.smallest)
 })
 
 test('lines go clockwise from the top, and a deal without a next step is a ring without a line', () => {

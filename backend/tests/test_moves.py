@@ -237,6 +237,24 @@ def test_the_contact_changed_in_the_same_form_as_the_stage():
     assert world.undo("A").nina == "Customer" and world.dana == "Lead"
 
 
+@pytest.mark.parametrize("already", ["by hand", "another win"])
+def test_undo_gives_the_win_to_a_new_contact_whoever_had_it_before(already):
+    """G12, when leaving Won didn't change the first contact's status."""
+    world = World("Customer" if already == "by hand" else "Lead").deal("A")
+    if already == "another win":
+        world.deal("B").move("B", "Won")
+    world.move("A", "Won").move("A", "Lost", contact_id=2)
+    assert (world.dana, world.nina) == ("Customer", "Qualified")
+    assert world.undo("A").nina == "Customer" and world.dana == "Customer"
+    assert world.move("A", "Proposal").nina == "Qualified"
+
+
+def test_undo_of_lost_after_won_leaves_a_status_changed_by_hand():
+    """W4, G2, whether it was changed before the move or after it."""
+    assert World().deal("A").move("A", "Won").move("A", "Lost").by_hand(1, "Qualified").undo("A").dana == "Qualified"
+    assert World().deal("A").move("A", "Won").by_hand(1, "Qualified").move("A", "Lost").undo("A").dana == "Qualified"
+
+
 def test_another_deal_does_not_take_away_what_a_standing_win_gave():
     world = World().deal("A").deal("B").move("A", "Won")
     assert world.move("B", "Won").move("B", "Proposal").dana == "Customer"
@@ -338,9 +356,18 @@ def test_added_to_an_open_stage():
 def test_a_close_date_typed_in_the_form_is_kept():
     world = World().deal("A").move("A", "Won", typed_close_date=date(2026, 12, 20))
     assert (world.deals["A"].close_date, world.outcome.message) == (date(2026, 12, 20), "Won. Close date set to Dec 20. Dana is now a customer.")
-    assert world.outcome.offers == []
+    # W2, G5: only a deal added as won, some time ago, gets no offer (W6).
+    assert [(offer.kind, offer.due_on) for offer in world.outcome.offers] == [("next_step", date(2027, 1, 2))]
     assert world.move("A", "Proposal").deals["A"].close_date == CLOSE
     assert World().deal("A").move("A", "Won").move("A", "Proposal", typed_close_date=LATER).deals["A"].close_date == LATER
+
+
+def test_a_close_date_emptied_in_the_form_stays_empty():
+    """D3, G5. A closed deal needs one, so there it becomes today (W1)."""
+    assert World().deal("A").move("A", "Negotiation", typed_close_date=None).deals["A"].close_date is None
+    world = World().deal("A").move("A", "Won").move("A", "Proposal", typed_close_date=None)
+    assert (world.deals["A"].close_date, world.outcome.message) == (None, "Moved back to Proposal. Close date is now empty. Dana is a lead again.")
+    assert World().deal("A").move("A", "Won", typed_close_date=None).deals["A"].close_date == TODAY
 
 
 def test_a_closed_deal_needs_a_close_date_up_to_today():

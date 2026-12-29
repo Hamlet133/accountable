@@ -6,7 +6,7 @@ import type { Dashboard as Answer, NextItem } from '../api/types'
 import { CouldNotLoad } from '../components/states'
 import { longDate, money, shortDate } from '../lib/format'
 import { pageOf } from '../lib/links'
-import { today } from '../lib/today'
+import { today, useToday } from '../lib/today'
 import { useAllDrawn } from '../lib/useAllDrawn'
 import './dashboard.css'
 import { held, keyOf, type Listed } from './hold'
@@ -18,6 +18,7 @@ const FIRST = 20
 
 export function Dashboard() {
   const { data, error, refetch } = useData<Answer>('dashboard')
+  useToday()
   const heading = (
     <div className="summary">
       <p className="quiet">{longDate()}</p>

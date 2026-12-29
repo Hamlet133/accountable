@@ -105,6 +105,8 @@ def test_a_probability_set_by_hand_is_kept_until_the_stage_changes(api):
     assert api.get(f"deals/{id}")["probability"] == 65
     api.post(f"deals/{id}/move", stage="Negotiation")
     assert api.get(f"deals/{id}")["probability"] == 75
+    api.put(f"deals/{id}", **same, probability=40)  # Typed together with the new stage.
+    assert api.get(f"deals/{id}")["probability"] == 40
     api.put(f"deals/{id}", **{**same, "stage": "Won"}, probability=20)
     assert api.get(f"deals/{id}")["probability"] == 100
 
@@ -130,6 +132,29 @@ def test_the_stage_changed_in_the_form_is_the_same_move(api):
     assert (deal["stage"], deal["close_date"], api.get(f"contacts/{contact}")["status"]) == ("New", day(20), "Lead")
     answer = api.put(f"deals/{id}", **{**fields, "stage": "Lost", "close_date": day(-4)})
     assert api.get(f"deals/{id}")["close_date"] == day(-4)
+
+
+def test_a_close_date_emptied_together_with_the_stage_is_emptied(api):
+    organization = api.organization()
+    id = api.deal(organization=organization, close_date=day(20))
+    fields = {"name": "Website", "organization_id": organization, "stage": "Qualified"}
+    api.put(f"deals/{id}", **fields, close_date=None)
+    assert api.get(f"deals/{id}")["close_date"] is None
+    api.put(f"deals/{id}", **fields, close_date=day(20))
+    api.post(f"deals/{id}/move", stage="Won")
+    api.put(f"deals/{id}", **fields, close_date=None)
+    assert api.get(f"deals/{id}")["close_date"] is None
+
+
+def test_undo_of_lost_with_another_contact_makes_them_the_customer(api):
+    """G12. The history says what changed for people, and nothing about the bookkeeping behind it."""
+    organization, dana, nina = api.organization(), api.contact(status="Customer"), api.contact("Nina Petrov")
+    id = api.deal(organization=organization, main_contact_id=dana)
+    api.post(f"deals/{id}/move", stage="Won")
+    lost = api.put(f"deals/{id}", name="Website", organization_id=organization, stage="Lost", close_date=day(0), main_contact_id=nina)
+    assert api.post(f"deals/{id}/undo", entry_id=lost["undo"])["message"] == "Undone. Back in Won. Nina is now a customer."
+    assert api.get(f"contacts/{nina}")["status"] == "Customer"
+    assert [change["what"] for change in api.get(f"deals/{id}")["history"][1]["changes"]] == ["Probability"]
 
 
 def test_a_closed_deals_date_cannot_be_emptied(api):
@@ -209,6 +234,15 @@ def test_deleting_the_deal_that_made_a_customer_keeps_them_one(api):
     api.post(f"deals/{first}/move", stage="Won")
     api.delete(f"deals/{first}")
     api.post(f"deals/{second}/move", stage="Won")
+    api.post(f"deals/{second}/move", stage="New")
+    assert api.get(f"contacts/{contact}")["status"] == "Customer"
+
+
+def test_a_deleted_sale_still_counts_when_their_other_win_is_moved_back(api):
+    """G12."""
+    contact = api.contact()
+    first, second = (api.deal(name, main_contact_id=contact, stage="Won") for name in ("First", "Second"))
+    api.delete(f"deals/{first}")
     api.post(f"deals/{second}/move", stage="New")
     assert api.get(f"contacts/{contact}")["status"] == "Customer"
 
@@ -299,6 +333,39 @@ def test_losing_offers_to_mark_everything_done(api):
     assert len(api.get("dashboard")["groups"]) + 1 == 2 and api.get("dashboard")["first"]["title"] == "A"
     assert api.post(f"deals/{deal}/follow-ups/done")["message"] == "Marked 2 follow-ups done."
     assert api.get("dashboard")["first"] is None
+
+
+def test_marking_everything_done_keeps_the_day_of_what_was_done_before(api):
+    """A4, W5."""
+    deal = api.deal()
+    early = api.step("Early", 1, deal_id=deal)
+    api.step("Late", 2, deal_id=deal)
+    api.post(f"activities/{early}/done")
+    api.today = api.today.replace(day=28)
+    assert api.post(f"deals/{deal}/follow-ups/done")["message"] == "Marked 1 follow-up done."
+    page = api.get(f"deals/{deal}")
+    steps = {entry["follow_up"]["what"]: entry["follow_up"]["reason"] for entry in page["timeline"] if entry.get("follow_up")}
+    assert steps == {"Early": "Done Dec 26", "Late": "Done Dec 28"}
+    assert page["next_steps"] == []
+
+
+def test_editing_an_activity_keeps_its_follow_up_done(api):
+    """A4. Only taking the follow-up away forgets it."""
+    deal = api.deal()
+    step = api.step("Call Dana", 0, deal_id=deal)
+    api.post(f"activities/{step}/done")
+    api.put(f"activities/{step}", follow_up="Call Dana back", due_on=day(0))
+    follow_up = api.get(f"deals/{deal}")["timeline"][0]["follow_up"]
+    assert (follow_up["what"], follow_up["reason"]) == ("Call Dana back", "Done Dec 26")
+
+
+def test_an_organizations_open_deals_leave_out_closed_ones(api):
+    """T3."""
+    organization = api.organization()
+    for stage, value in (("New", 1000), ("Negotiation", 500), ("Won", 7000), ("Lost", 9000)):
+        api.deal(stage, organization, stage=stage, value=value)
+    row = api.get("organizations")["rows"][0]
+    assert (row["open_deals"], row["open_value"]) == (2, 1500)
 
 
 # Deleting (T7)

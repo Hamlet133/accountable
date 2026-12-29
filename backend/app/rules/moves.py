@@ -15,7 +15,7 @@ CUSTOMER = "Customer"
 YOU, ACCOUNTABLE = "You", "Accountable"
 DAYS_TO_FIRST_STEP = 7
 SAME = object()
-"""The main contact when the form didn't change it."""
+"""The main contact or the close date when the form didn't change it."""
 
 
 @dataclass(frozen=True)
@@ -155,19 +155,21 @@ def decide(
     today: date,
     entries: list[Entry],
     contacts: dict[int, Contact],
-    typed_close_date: date | None = None,
+    typed_close_date: date | None | object = SAME,
     typed_probability: int | None = None,
     contact_id: int | None | object = SAME,
 ) -> Outcome:
     """Move a deal to another stage, or add one there (`deal.stage` is None). A close date or probability typed in
-    the same form is kept (G5). With another main contact in that form, a win is taken back from the one before and
+    the same form is kept, also when the date was emptied (G5, D3). With another main contact in that form, a win is taken back from the one before and
     given to the new one (G12)."""
     before, deal = deal, deal if contact_id is SAME else replace(deal, contact_id=contact_id)
     adding = deal.stage is None
     closing = not stages.is_open(to_stage)
     leaving_closed = not adding and not stages.is_open(deal.stage)
 
-    if typed_close_date is not None:
+    # A closed deal needs a date, so there an emptied one becomes today (W1, G11).
+    typed = typed_close_date is not SAME and not (closing and typed_close_date is None)
+    if typed:
         close_date = typed_close_date
     elif closing:
         close_date = today
@@ -189,11 +191,14 @@ def decide(
     changes = []
     # Kept even when the date stays the same: it's what moving back puts back.
     if deal.close_date != close_date or (closing and not adding):
-        changes.append(Change("deal", "close_date", deal.close_date, close_date, YOU if typed_close_date else ACCOUNTABLE))
+        changes.append(Change("deal", "close_date", deal.close_date, close_date, YOU if typed else ACCOUNTABLE))
     if not adding and deal.probability != probability:
         changes.append(Change("deal", "probability", deal.probability, probability, YOU if typed_probability is not None and stages.is_open(to_stage) else ACCOUNTABLE))
     if not adding:
         changes.append(Change("deal", "place", deal.place, None))
+    if deal.stage == stages.WON:
+        # Undo needs to know whose win it was, also when their status didn't change (G12).
+        changes.append(Change("deal", "main_contact_id", before.contact_id, deal.contact_id))
     moved = [contact for id, contact in touched.items() if contact != contacts[id]]
     changes += [_status_change(contacts[contact.id], contact) for contact in moved]
     words = [f"{to_stage}." if closing else "" if adding else f"Moved {'back ' if leaving_closed else ''}to {to_stage}."]
@@ -223,7 +228,9 @@ def correct_contact(deal: Deal, contact_id: int | None, contacts: dict[int, Cont
 
 
 def _offers(deal: Deal, to_stage: str, close_date: date | None, today: date, contacts: dict[int, Contact]) -> list[Offer]:
-    if to_stage == stages.WON and close_date == today:
+    # An earlier sale that's only being entered now needs no first step (W6). A deal that's won now does (W2, G5).
+    entered_late = deal.stage is None and close_date != today
+    if to_stage == stages.WON and not entered_late:
         contact = contacts.get(deal.contact_id)
         who = first_name(contact.name) if contact else deal.organization
         return [Offer("next_step", "Agree the next step while it's fresh.", f"Agree the first step with {who}", today + timedelta(days=DAYS_TO_FIRST_STEP))]
@@ -249,9 +256,10 @@ def undo(deal: Deal, entries: list[Entry], contacts: dict[int, Contact], today: 
     if last.to_stage == stages.WON and (restored := _take_back_win(deal.contact_id, contacts)):
         touched[restored.id] = restored
     if last.from_stage == stages.WON and deal.contact_id in contacts:
-        contact, change = contacts[deal.contact_id], last.change("contact", "status")
-        # The win stands again. A status changed by hand since the move stays, unless the contact is a new one (G12).
-        if change and change.before == CUSTOMER and (change.id != contact.id or contact.status == change.after):
+        contact, change, whose = contacts[deal.contact_id], last.change("contact", "status"), last.change("deal", "main_contact_id")
+        # The win stands again, so a new contact gets it (G12). The same one gets it back, unless their status was changed by hand (W4).
+        is_new = whose is not None and whose.before != contact.id
+        if is_new or (change and change.before == CUSTOMER and (change.id != contact.id or contact.status == change.after)):
             touched[contact.id] = _win(contact)
 
     changes = [Change("deal", "close_date", deal.close_date, close_date)]

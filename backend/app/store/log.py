@@ -48,7 +48,7 @@ def title(row) -> str:
 
 
 def _say(change: Change, today: date) -> dict | None:
-    if change.field == "place" or change.before == change.after:
+    if change.field in ("place", "main_contact_id") or change.before == change.after:
         return None
     if change.field == "close_date":
         label = "Close date"
@@ -73,6 +73,6 @@ def history(conn: Connection, deal_id: int, today: date) -> list[dict]:
 
 def forget_wins(conn: Connection, contact_ids: Iterable[int | None]) -> None:
     """G12: when the deal that made them a customer is gone, they simply are one."""
-    left = set(contact_ids) - held_by_wins(conn) - {None}
+    left = set(contact_ids) - {None}
     if left:
         conn.execute(contacts.update().where(contacts.c.id.in_(left)).values(status_before_win=None))

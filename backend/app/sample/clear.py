@@ -66,7 +66,8 @@ def clear(conn: Connection) -> dict:
     gone = {
         table: [id for id in conn.execute(select(table.c.id).where(table.c.is_sample)).scalars() if id not in stays[table]] for table in KINDS
     }
-    # A contact who stays keeps their status. If the sample deal that made them a customer goes, they simply are one.
+    # A contact who stays keeps their status. If the sample deal that made them a customer goes, they simply are one,
+    # unless a won deal that stays still decides it.
     released = conn.execute(select(deals.c.main_contact_id).where(deals.c.stage == stages.WON, deals.c.id.in_(gone[deals]))).scalars().all()
 
     conn.execute(delete(activities).where(activities.c.id.in_(gone[activities])))
@@ -78,5 +79,5 @@ def clear(conn: Connection) -> dict:
         conn.execute(update(table).where(table.c.is_sample).values(is_sample=False))
     for stage in stages.STAGES:
         number_again(conn, column(conn, stage))
-    log.forget_wins(conn, released)
+    log.forget_wins(conn, set(released) - log.held_by_wins(conn))
     return {"message": f"Cleared {count(going, 'sample record')}."}

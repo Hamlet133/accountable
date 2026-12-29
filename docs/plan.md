@@ -289,6 +289,7 @@ Nothing that exists: there's no app yet. After the first run, the salesperson's 
 | File | What it proves |
 |---|---|
 | `lib/sunburst.test.ts` | A line's length follows its days and a dot's area its value; the limits at both ends; none beyond the largest size (F2, G6) |
+| `components/form.test.ts` | What counts as a whole number in a form, and that a decimal comma isn't read as thousands (D4) |
 | `lib/format.test.ts` | Money, dates with and without the year, and singular and plural (B7) |
 | `api/client.test.ts` | Today's date is sent, and a failure becomes a message (Q3, Q5) |
 | `components/table.test.tsx` | Searching, sorting, and empty cells last (T1, T2) |
