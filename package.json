@@ -1,0 +1,23 @@
+{
+  "name": "accountable",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A sales CRM for one person, on their own computer",
+  "workspaces": [
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node scripts/test.mjs",
+    "seed": "node scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
+  }
+}

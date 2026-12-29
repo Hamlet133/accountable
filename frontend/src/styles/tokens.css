@@ -1,0 +1,46 @@
+/* The brand: colors, fonts, sizes and corners. No other file holds a color. */
+@import '@fontsource-variable/instrument-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource/instrument-serif/400.css';
+
+:root {
+  --page: #f0f4f5;
+  --page-shaded: #9eb3ba;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-2: #3f6370;
+  --mist: #cdd8db;
+  --hair: #e3eaec;
+  --ring: #6b8791;
+  --on-dark: #ffffff;
+  --shade: rgb(7 59 76 / 35%);
+  --shadow: 0 12px 40px rgb(7 59 76 / 22%);
+
+  --green: #06d6a0;
+  --green-hover: #05c492;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+
+  /* Darker steps for text on the page (B2). Raspberry only ever means overdue or late. */
+  --cerulean-text: #0f7799;
+  --alert: #d91342;
+
+  /* Stage colors (B3). */
+  --stage-New: var(--green);
+  --stage-Qualified: var(--marigold);
+  --stage-Proposal: var(--coral);
+  --stage-Negotiation: var(--cerulean);
+  --stage-Won: var(--ink);
+  --stage-Lost: var(--mist);
+
+  --sans: 'Instrument Sans Variable', sans-serif;
+  --mono: 'JetBrains Mono Variable', monospace;
+  --serif: 'Instrument Serif', serif;
+
+  --corner: 8px;
+  --corner-label: 4px;
+  --side: 204px;
+  --edge: 28px;
+}

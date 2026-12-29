@@ -1,0 +1,18 @@
+.timeline ol { display: grid; gap: 24px; }
+.timeline li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.timeline .sign { width: 32px; height: 32px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; }
+.timeline .stage .sign { background: none; color: var(--ink-2); }
+.timeline strong { font-weight: 600; margin-right: 4px; }
+.timeline li.stage { display: grid; white-space: normal; }
+.timeline li.stage strong { font-weight: 500; }
+.timeline li > div > p:first-child { padding-top: 5px; }
+.timeline .said { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch; margin-top: 4px; }
+.timeline .step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.timeline .step > div > p:first-child { font-weight: 500; overflow-wrap: anywhere; }
+.timeline .step .link { margin-left: 6px; font-size: 13px; }
+.timeline .whatsnext { margin: 10px 0 4px; max-width: 520px; }
+.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.types input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.types span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: var(--corner); background: var(--page); font-weight: 500; cursor: pointer; }
+.types input:checked + span { background: var(--ink); color: var(--on-dark); }
+.types input:focus-visible + span { outline: 2px solid var(--cerulean); outline-offset: 2px; }

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B, First thing: dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+body{display:grid;grid-template-columns:204px 1fr;background:linear-gradient(to right,var(--ink) 204px,var(--page) 204px)}
+aside{background:var(--ink);color:var(--mist);padding:28px 14px 24px;display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+.brandname{font-weight:700;font-size:20px;letter-spacing:-.02em;padding:0 12px 26px;color:#fff}
+nav a{height:44px;padding:0 12px;border-radius:12px;font-weight:500;margin-bottom:4px}nav a[aria-current]{background:var(--green);color:var(--ink);font-weight:600}
+.sample{margin-top:auto;padding:0 12px;font-size:13px}.sample .link{font-size:13px;color:#fff}
+main{padding:20px 28px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}header .serif{font-size:26px}
+.first{background:var(--green);border-radius:28px;padding:26px 32px 28px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px}
+.first h2{font-size:16px;font-weight:600}.first h1{font-size:52px;line-height:1.02;letter-spacing:-.035em;word-spacing:.06em;font-weight:650;margin:8px 0 12px}
+.first p{font-size:17px}.first .why{display:flex;align-items:center;gap:12px;margin-top:0}.first .label{font-size:15px;padding:4px 10px}
+.first .do{display:flex;gap:10px}.first .btn{height:46px;padding:0 20px;font-size:16px}.first .done{background:var(--ink);color:#fff}
+.mid{display:grid;grid-template-columns:1fr 316px;gap:32px;margin-top:20px}
+.then h2{font-size:20px;font-weight:650;letter-spacing:-.02em;margin-bottom:6px}
+.then h3{font-size:14px;font-weight:600;color:var(--ink-2);margin:14px 0 6px}
+.then li{display:grid;grid-template-columns:26px minmax(0,1fr) auto 84px auto;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:11px 12px 11px 16px;margin-bottom:6px;min-height:62px}
+.then strong{display:block;font-weight:600;font-size:16px;line-height:1.3}.then .meta{font-size:13px;color:var(--ink-2)}
+.then .why{font-size:14px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.then .why .warn{font-size:13px}.then .n.v{text-align:right}
+.then .iconbtn{width:28px;height:28px}
+.side h3{font-size:16px;font-weight:600}.fig{margin-bottom:14px}.fig .n{display:block;font-size:34px;font-weight:600;letter-spacing:-.06em;line-height:1.15}
+.side .act{margin-top:4px}.side .panel{border-radius:20px;padding:18px 18px 16px;margin-top:12px}
+.river{padding:24px 28px 26px;margin-top:24px}.river h3{font-size:16px;font-weight:600}
+.river .heads{display:grid;grid-template-columns:repeat(5,1fr);margin:16px 0 10px}.river .heads span{display:block;font-size:14px}.river .heads .n{font-size:19px;font-weight:600}
+.river svg{display:block;width:100%}
+.panel.river{border-radius:22px}
+</style>
+</head>
+<body>
+<script src="shared/mock.js"></script>
+<script>
+const all=groups.flatMap(([g,items])=>items.map(i=>({...i,g}))),first=all[0];
+const rest=groups.map(([g,items])=>[g,items.filter(i=>i!==groups[0][1][0])]).filter(g=>g[1].length);
+// Height at the start of each block is that stage's value. It narrows to the next stage's value.
+const river=(w=1000,h=170)=>{const b=w/5,H=k=>funnel[Math.min(k,4)].value/funnel[0].value*h/2,c=h/2;return `<svg viewBox="0 0 ${w} ${h}" height="${h}" preserveAspectRatio="none" role="img" aria-label="Sales funnel">${funnel.map((f,k)=>{const x=b*k,e=x+b-(k<4?3:0),m=(x+e)/2;return `<path fill="${color(f.stage)}" d="M${x},${c-H(k)}C${m},${c-H(k)} ${m},${c-H(k+1)} ${e},${c-H(k+1)}V${c+H(k+1)}C${m},${c+H(k+1)} ${m},${c+H(k)} ${x},${c+H(k)}Z"/>`}).join('')}</svg>`};
+document.write(sidebar('b-first','Dashboard')+`<main>
+<header><p class="serif">${summary()}</p>${helpBtn()}</header>
+<section class="first"><div><h2>Do this first</h2><h1>${first.todo}</h1><p style="margin-bottom:14px">${first.who} at ${first.org}. ${first.deal.name}, <span class="n">${money(first.deal.value)}</span></p><div class="why">${reason(first)}</div></div><div class="do"><button class="btn white">Change date</button><button class="btn done">Mark done</button></div></section>
+<div class="mid"><section class="then"><h2>Then</h2>${rest.map(([g,items])=>`<h3>${g}</h3><ul>${items.map(i=>`<li>${tick(i)}<div><strong>${i.todo}</strong><p class="meta">${i.who}, ${i.org}${i.none||!i.deal?'':'. '+i.deal.name}</p></div><div class="why">${reason(i)}</div><span class="n v">${i.deal?money(i.deal.value):''}</span>${i.none?`<button class="iconbtn" aria-label="Open ${i.todo}">${icon('move')}</button>`:dateBtn(i)}</li>`).join('')}</ul>`).join('')}<button class="link" style="margin-top:8px">Show ${later} later</button></section>
+<div class="side"><div class="fig"><p>Open pipeline</p><span class="n">${money(totals.open)}</span></div><div class="fig"><p>Expected revenue</p><span class="n">${money(totals.expected)}</span></div><section class="panel" id="revenue" data-h="170"></section><section class="panel" id="count" data-h="150"></section><h3 style="margin-top:28px">Recent activity</h3>${recent(8)}</div></div>
+<section class="panel river"><h3>Sales funnel</h3><p class="quiet" style="font-size:13px">Value that reached each stage, over all deals</p><div class="heads">${funnel.map(f=>`<div><span>${f.stage}</span><span class="n">${money(f.value)}</span></div>`).join('')}</div>${river()}</section></main>`);
+charts();
+</script>
+</body>
+</html>

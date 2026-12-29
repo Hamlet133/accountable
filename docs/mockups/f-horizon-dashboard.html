@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup F, Horizon: dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+/* B's green panel, with the sunburst rising inside it. Everything below stays white and quiet. */
+:root{--r:8px;--side:204px}
+.panel,.btn,.iconbtn{border-radius:var(--r)}.label{border-radius:4px}
+body{display:grid;grid-template-columns:var(--side) 1fr;background:linear-gradient(to right,var(--ink) var(--side),var(--page) var(--side))}
+aside{background:var(--ink);color:var(--mist);padding:28px 14px 24px;display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+.brandname{font-weight:700;font-size:19px;letter-spacing:-.02em;padding:0 12px 26px;color:#fff}
+nav a{height:44px;padding:0 12px;border-radius:var(--r);font-weight:500;margin-bottom:4px}nav a[aria-current]{background:var(--green);color:var(--ink);font-weight:600}
+.sample{margin-top:auto;padding:0 12px;font-size:13px}.sample .link{font-size:13px;color:#fff}
+main{padding:20px 28px 56px}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}header .serif{font-size:36px;line-height:1.1;letter-spacing:-.01em}
+.top{background:var(--green);border-radius:var(--r);display:grid;grid-template-columns:clamp(568px,45vw - 8px,680px) minmax(0,1fr);gap:clamp(20px,15vw - 172px,48px);padding:12px 28px 8px 20px}
+.sun{display:block;width:100%;overflow:visible}
+.sun .disc{fill:#fff}.sun .week{fill:none;stroke:var(--ink);stroke-opacity:.22}.sun line{stroke:var(--ink);stroke-width:1.5}
+.sun .dot{fill:var(--ink)}.sun .over .dot{fill:var(--raspberry-text);stroke:#fff;stroke-width:2}.sun .none .dot{fill:var(--green);stroke:var(--ink);stroke-width:1.5}.sun .reachable{fill:transparent}
+.sun text{font:500 14px "Instrument Sans",sans-serif;fill:var(--ink)}.sun .ray text{font:600 14px "JetBrains Mono",monospace;fill:#fff}.sun .stage{font-weight:600;font-size:15px}.sun .arc{fill:none;stroke:var(--ink);stroke-width:2}
+.reachable{outline:none}#tip{margin-top:-22px}.ray:hover line,.ray:focus-within line{stroke-width:3.5}.ray:focus-within .dot{stroke:#fff;stroke-width:3}
+.first{align-self:center;padding:16px 0 20px}
+.first .lead{display:flex;align-items:center;gap:12px}.first h2{font-size:16px;font-weight:600}.first .label{font-size:14px}
+.first h1{font-size:clamp(44px,3.75vw - 4px,54px);line-height:1;letter-spacing:-.035em;font-weight:600;margin:14px 0 14px;text-wrap:balance}
+.first p{font-size:17px}.first .do{display:flex;gap:8px;margin-top:18px}.first .btn{height:44px;padding:0 18px;font-size:16px}.first .done{background:var(--ink);color:#fff}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:16px clamp(16px,15vw - 176px,40px);margin-top:16px}
+.then h3{font-size:15px;font-weight:600;margin:28px 0 8px}.then h3:first-child{margin-top:0}.then .hot+h3{margin-top:14px}
+.then li{display:grid;grid-template-columns:28px minmax(0,1fr) auto clamp(60px,12.5vw - 100px,80px) 28px;gap:10px;align-items:center;background:#fff;border-radius:var(--r);padding:7px 12px 7px 16px;margin-bottom:6px;min-height:62px}
+.then strong{display:block;font-weight:600;font-size:17px;line-height:1.35}.then .meta{font-size:14px;color:var(--ink-2)}
+.then .why{font-size:14px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.then .n.v{font-size:15px;text-align:right}.then .iconbtn{width:28px;height:28px}
+.tick.num{width:28px;height:28px;color:var(--ink)}.num b{font:600 14px "JetBrains Mono",monospace}.num .icon,.num:hover b{display:none}.num:hover .icon{display:block}
+.side{display:grid;gap:16px;align-content:start}.side .panel{padding:22px 20px}
+.fig+.fig{margin-top:16px}.fig .n{display:block;font-size:30px;font-weight:600;letter-spacing:-.05em;line-height:1.2}
+.side h3{font-size:16px;font-weight:600}
+.fun{margin-top:16px;display:grid;gap:13px}.fun div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}.fun i{display:block;height:12px;border-radius:0 4px 4px 0}
+</style>
+</head>
+<body>
+<script src="shared/mock.js"></script>
+<script src="shared/burst.js"></script>
+<script>
+const first=now[0];
+// Left to right by stage, New to Negotiation, and soonest first inside each stage. An arc at the rim holds each stage together.
+const SIZE={today:168,day:6.2,rim:286,dot:15};
+const sectors=STAGES.slice(0,4).map(s=>[s,[...dated,...undated].filter(i=>i.deal?.stage===s)]),count=sum(sectors,s=>s[1].length),between=5,slot=(180-between*3)/count;
+const point=(r,d)=>{const t=(d-90)*Math.PI/180;return `${(r*Math.sin(t)).toFixed(1)} ${(-r*Math.cos(t)).toFixed(1)}`};
+let turn=0;const fan=sectors.map(([s,items])=>{const from=turn,to=turn+slot*items.length;turn=to+between;
+ return items.map((i,k)=>ray(i,from+slot*(k+.5)-90)).join('')+`<path class="arc" d="M${point(304,from+1)}A304 304 0 0 1 ${point(304,to-1)}"/><path id="on-${s}" fill="none" d="M${point(313,from)}A313 313 0 0 1 ${point(313,to)}"/><text class="stage"><textPath href="#on-${s}" startOffset="50%" text-anchor="middle">${s}</textPath></text>`}).join('');
+const half=(r,c)=>`<path class="${c}" d="M${-r} 0A${r} ${r} 0 0 1 ${r} 0${c==='disc'?'Z':''}"/>`,two=SIZE.today+14*SIZE.day;
+const sun=`<svg class="sun" viewBox="-332 -332 664 364" role="group" aria-label="Every open deal by stage, by when its next step is due and its value">${half(two,'week')}${half(SIZE.today,'disc')}${fan}
+<text x="${SIZE.today}" y="24" text-anchor="middle">Today</text><text x="${two}" y="24" text-anchor="middle">2 weeks</text><text x="-332" y="24">Shorter line, sooner. Bigger dot, larger deal. Ring, no next step.</text></svg>`;
+const rest=groups.map(([g,items])=>[g,items.filter(i=>i!==first)]).filter(g=>g[1].length);
+document.write(sidebar('f-horizon','Dashboard')+`<main>
+<header><div><p class="quiet">Saturday, December 26</p><p class="serif">${summary()}</p></div>${helpBtn()}</header>
+<div class="top"><div>${sun}</div><section class="first"><div class="lead"><h2>Do this first</h2>${reason(first)}</div><h1>${first.todo}</h1><p>${first.who} at ${first.org}<br>${first.deal.name}, <span class="n">${money(first.deal.value)}</span></p><div class="do"><button class="btn done">Mark done</button><button class="btn white">Change date</button></div></section></div>
+<div class="mid"><section class="then">${rest.map(([g,items],k)=>`<h3>${k===0&&g==='Overdue'?'Also overdue':g}</h3><ul class="${g==='Overdue'?'hot':''}">${items.map(i=>`<li>${rank(i)?mark(i):tick(i)}<div><strong>${i.todo}</strong><p class="meta">${i.who}, ${i.org}${i.none||!i.deal?'':'. '+i.deal.name}</p></div><div class="why">${reason(i)}</div><span class="n v">${i.deal?money(i.deal.value):''}</span>${i.none?`<button class="iconbtn" aria-label="Open ${i.todo}">${icon('move')}</button>`:dateBtn(i)}</li>`).join('')}</ul>`).join('')}<button class="link" style="margin-top:12px">Show ${later} later</button></section>
+<div class="side"><section class="panel"><div class="fig"><p class="quiet">Open pipeline</p><span class="n">${money(totals.open)}</span></div><div class="fig"><p class="quiet">Expected revenue</p><span class="n">${money(totals.expected)}</span></div></section>
+<section class="panel"><h3>Sales funnel</h3><p class="quiet" style="font-size:13px">Value that reached each stage</p><div class="fun">${funnel.map(f=>`<section><div><span>${f.stage}</span><span class="n">${money(f.value)}</span></div><i style="width:${f.value/funnel[0].value*100}%;background:${color(f.stage)}"></i></section>`).join('')}</div></section>
+<section class="panel"><h3>Recent activity</h3>${recent(8)}</section></div></div></main>`);
+</script>
+</body>
+</html>
